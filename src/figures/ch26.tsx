@@ -919,3 +919,54 @@ export function FigQubit() {
     </Figure>
   )
 }
+
+/* ---------- 図26-11 量子ビットの干渉 ---------- */
+
+export function FigQubitInterference() {
+  const [alignment, setAlignment] = useState<'same' | 'opposite'>('same')
+  const same = alignment === 'same'
+  const p0 = same ? 100 : 0
+  return (
+    <Figure
+      n="26-11"
+      title="測る前に波を重ねると、符号の違いが0と1の出やすさに表れる"
+      controls={
+        <Choice
+          label="0と1に対応する波の向き"
+          options={[
+            { value: 'same', label: '同じ向き（＋、＋）' },
+            { value: 'opposite', label: '逆向き（＋、−）' },
+          ]}
+          value={alignment}
+          onChange={setAlignment}
+        />
+      }
+      caption="1個の量子ビットを使った模式図です。波の向きを切り替え、右端の0と1の確率を比べてください。アダマール操作では、二つの成分をそのまま足すと0に対応する波が得られ、片方の符号を変えてから足すと1に対応する波が得られます。もとの波の向きによって、0と1のどちらに対応する波が強まるかが変わります。"
+    >
+      <Svg id="26-11" w={680} h={202} label={`直接測ると0も1も50%。アダマール操作をしてから測ると0が${p0}%、1が${100 - p0}%。`}>
+        <Box x={16} y={69} w={143} h={64} lines={['波を用意', same ? '0は＋、1も＋' : '0は＋、1は−']} />
+        <Arrow x1={163} y1={90} x2={228} y2={45} />
+        <Arrow x1={163} y1={111} x2={228} y2={157} />
+        <Box x={234} y={15} w={162} h={60} lines="直接測る" />
+        <Box x={234} y={127} w={162} h={60} lines={['アダマール操作', 'をして測る']} />
+        <Arrow x1={400} y1={45} x2={445} y2={45} />
+        <Arrow x1={400} y1={157} x2={445} y2={157} />
+        {[
+          { y: 20, p: 50 },
+          { y: 132, p: p0 },
+        ].map(({ y, p }) => (
+          <g key={y}>
+            {[p, 100 - p].map((value, i) => (
+              <g key={i}>
+                <T x={457} y={y + i * 26 + 8} fs={12}>{i}</T>
+                <rect x={478} y={y + i * 26} width={114} height={15} fill="var(--fig-box)" stroke="var(--fig-muted)" />
+                <rect x={478} y={y + i * 26} width={114 * value / 100} height={15} fill="var(--fig-accent)" />
+                <T x={604} y={y + i * 26 + 8} fs={12}>{`${value}%`}</T>
+              </g>
+            ))}
+          </g>
+        ))}
+      </Svg>
+    </Figure>
+  )
+}

@@ -166,7 +166,26 @@
 .chapter h1, .chapter h2, .site-article h1, .site-article h2, .home h1, .home h2 { font-family: var(--serif); }
 
 /* ===== 章のページ固有 ===== */
-.who { text-decoration-style: dotted; }
+.who.gloss { color: var(--accent); }
+.who-preview.gloss-pop { width: min(24rem, calc(100vw - 24px)); }
+.who-preview .portrait { flex: none; }
+.who-preview-person { flex: 1; min-width: 0; }
+.who-preview-meta { display: block; color: var(--fg-muted); font-size: 0.85em; }
+.who-preview::backdrop { background: transparent; }
+@supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
+  .who-preview.gloss-pop {
+    position-area: bottom;
+    justify-self: anchor-center;
+    margin: 8px 0;
+    position-try-fallbacks: flip-block, --who-preview-center;
+  }
+  @position-try --who-preview-center {
+    position-area: none;
+    inset: 0;
+    justify-self: center;
+    margin: auto;
+  }
+}
 .chapter-people { margin-top: 3rem; }
 .chapter .chapter-people h2 { font-size: 1.2rem; }
 

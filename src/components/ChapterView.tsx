@@ -61,7 +61,7 @@ export function ChapterView({ chapter, section, restoreY }: { chapter: ChapterMe
           </ul>
           {chapter.prerequisites.length > 0 && (
             <p className="chapter-prereq">
-              前提となる章：
+              背景を確かめたいときは、
               {chapter.prerequisites.map((k, i) => {
                 const c = chapterByKey.get(k)
                 return (
@@ -74,6 +74,7 @@ export function ChapterView({ chapter, section, restoreY }: { chapter: ChapterMe
                   </span>
                 )
               })}
+              を参照してください。
             </p>
           )}
         </div>
@@ -99,6 +100,20 @@ export function ChapterView({ chapter, section, restoreY }: { chapter: ChapterMe
           {glossify(s.body, { chapter: chapter.key, section: s.id })}
         </section>
       ))}
+
+      {full?.sources && full.sources.length > 0 && (
+        <section className="section chapter-sources" aria-labelledby="chapter-sources-heading">
+          <h2 id="chapter-sources-heading">参照資料</h2>
+          <ul>
+            {full.sources.map((source) => (
+              <li key={source.href}>
+                <a href={source.href}>{source.title}</a>
+                <span className="source-note">{source.note}（{source.accessedAt}参照）</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {full && chapter.people && <ChapterPeople ids={chapter.people} />}
 

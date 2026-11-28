@@ -213,7 +213,7 @@ export function FigPush() {
   return (
     <Anim
       n="1-5"
-      title="押す力が大きいほど、質量が小さいほど、速さは早く増える"
+      title="同じ力なら軽い台車の方が速さの増え方が大きい"
       still={2}
       period={3.6}
       controls={
@@ -230,11 +230,11 @@ export function FigPush() {
           />
         </>
       }
-      caption="押す力を2倍にすると、下のグラフの線の傾き（速さの増え方）も2倍になります。質量を2倍にすると、傾きは半分になります。点線は「力1倍・質量1倍」の線です。"
+      caption="摩擦を無視した模式図です。点線は「力1倍・質量1倍」です。質量を1倍にして押す力だけを変え、線の傾きを比べます。次に押す力をそろえて質量だけを変えます。図を一時停止したままでも線の傾きを比べられます。"
     >
       {(t) => {
         const tt = Math.min(t, 3)
-        const x = 60 + 0.5 * a * tt * tt
+        const x = 100 + 0.4 * a * tt * tt
         const v = a * tt
         return (
           <Svg id="1-5" w={680} h={300} label="一定の力で押し続けた台車の速さが、時間とともに一定の割合で増える。力を大きくすると増え方が大きくなり、質量を大きくすると小さくなる。">
@@ -257,13 +257,13 @@ export function FigPush() {
               速さ
             </T>
             <line x1={gx(0)} y1={gy(0)} x2={gx(3)} y2={gy(k * 3)} stroke="var(--fig-muted)" strokeDasharray="4 4" />
-            <line x1={gx(0)} y1={gy(0)} x2={gx(tt)} y2={gy(v)} stroke="var(--fig-accent)" strokeWidth={2.5} />
+            <line x1={gx(0)} y1={gy(0)} x2={gx(3)} y2={gy(a * 3)} stroke="var(--fig-accent)" strokeWidth={2.5} />
             <circle cx={gx(tt)} cy={gy(v)} r={5} fill="var(--fig-accent)" />
             <T x={450} y={190} fs={12.5}>
               {`押す力 ${force}倍、質量 ${mass}倍のとき`}
             </T>
             <T x={450} y={212} fs={12.5} tone="acc">
-              {`速さの増え方は ${(force / Number(mass)).toFixed(1).replace('.0', '')}倍`}
+              {`速さの増え方は ${force / Number(mass)}倍`}
             </T>
           </Svg>
         )

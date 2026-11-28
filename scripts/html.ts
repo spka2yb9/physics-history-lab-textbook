@@ -1,17 +1,22 @@
 // 章を描画した HTML の処理。build-search-index.ts と check-chapter.ts で使う。
 
-/** 索引に入れない枠の class。図の中身・図の操作部・コードの枠（code モジュール） */
-export const NOINDEX = ['fig-body', 'fig-controls', 'code-block']
+/** 図の中身や、本文とは別の場所に掲載する情報を索引から外す。 */
+export const NOINDEX = [
+  ['div', 'fig-body'],
+  ['div', 'fig-controls'],
+  ['div', 'code-block'],
+  ['span', 'who-preview'],
+] as const
 
-/** class が cls で始まる div 要素（入れ子の div を含む）を取り除く。 */
-export function stripDivs(html: string, cls: string): string {
-  const open = `<div class="${cls}`
+/** 指定したタグと class で始まる要素を、入れ子も含めて取り除く。 */
+export function stripContainer(html: string, [name, cls]: readonly [string, string]): string {
+  const open = `<${name} class="${cls}`
+  const tag = new RegExp(`<(/?)${name}\\b[^>]*>`, 'g')
   let out = ''
   let i = 0
   for (let start = html.indexOf(open); start >= 0; start = html.indexOf(open, i)) {
     out += html.slice(i, start)
     let depth = 0
-    const tag = /<(\/?)div\b[^>]*>/g
     tag.lastIndex = start
     for (let m = tag.exec(html); m; m = tag.exec(html)) {
       depth += m[1] ? -1 : 1

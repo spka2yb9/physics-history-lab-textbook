@@ -188,6 +188,17 @@ img, svg { max-width: 100%; height: auto; }
 .callout-evidence { border-color: var(--evidence-line); background: var(--evidence-bg); }
 .callout-unverified { border-color: var(--unverified-line); background: var(--unverified-bg); }
 
+.reading-note { margin: 1.3em 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-elev); }
+.reading-basic { border-inline-start: 4px solid var(--accent); }
+.reading-heading { padding: 10px 14px; font-weight: 600; }
+summary.reading-heading { cursor: pointer; }
+.reading-level { color: var(--fg-muted); font-size: 0.82em; }
+.reading-title { margin-inline-start: 0.65em; }
+.reading-body { padding: 0 14px 12px; }
+.reading-body > :last-child { margin-bottom: 0; }
+.chapter-sources li + li { margin-top: 0.7em; }
+.source-note { display: block; color: var(--fg-muted); font-size: 0.9rem; }
+
 /* 図 */
 .fig { margin: 1.8em 0; padding: 0; }
 .fig-body { background: var(--fig-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; }
@@ -197,6 +208,7 @@ img, svg { max-width: 100%; height: auto; }
 .fig-body svg text.acc { fill: var(--fig-accent); }
 .fig-body svg text.danger { fill: var(--fig-danger); }
 .fig-body svg text.mono { font-family: var(--mono); }
+.fig-scroll { margin-top: 4px; color: var(--fg-muted); font-size: 0.8rem; text-align: end; }
 .fig figcaption { font-size: 0.9rem; color: var(--fg-muted); margin-top: 8px; line-height: 1.7; }
 .fig-label { font-weight: 600; color: var(--fg); }
 .fig-caption { display: block; margin-top: 2px; }
@@ -241,6 +253,7 @@ img, svg { max-width: 100%; height: auto; }
   .topbar, .sidebar, .outline, .search-btn, .prev-next { display: none !important; }
   .main { margin: 0; padding: 0; }
   .fig-body { overflow: visible; }
+  .fig-scroll { display: none; }
 }
 
 /* 長いファイルパスや識別子が狭い画面からはみ出さないよう、必要な位置で折り返す */
@@ -271,7 +284,7 @@ img, svg { max-width: 100%; height: auto; }
 @media (max-width: 600px) { .panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* 本文の1行を40文字以内に収める（WCAG 1.4.8 の CJK の目安）。図と表は章の幅いっぱいを使う */
-.section > p, .section > ul, .section > ol, .section > h3, .section > .callout, .chapter-summary, .chapter-goals { max-width: 54rem; }
+.section > p, .section > ul, .section > ol, .section > h3, .section > .callout, .section > .reading-note, .chapter-summary, .chapter-goals { max-width: 54rem; }
 
 /* 図の中の表 */
 .fig-table { margin: 0; }

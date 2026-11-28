@@ -466,20 +466,20 @@ export function FigLigo() {
           onChange={setGw}
         />
       }
-      caption="LIGO の検出器を上から見た模式図です。腕の長さの変化は大きく誇張しています。重力波がないときは、戻ってきた2つの光が打ち消し合い、検出器は暗いままです。重力波が通ると腕の長さに差ができ、光が打ち消し合わなくなって明るさが変わります。実際の LIGO では、光を腕の中で何度も往復させて変化を大きくしています。"
+      caption="理想化した干渉計の模式図です。「通る」を選ぶと、腕の伸び縮みが点線で示した元の位置からのずれとして表れます。右のグラフは戻った光を重ねたときの明るさです。暗くなるのは二つの光が打ち消し合うときです。絵の腕の長さや変化は実際の比ではありません。LIGO は光を腕の中で何度も往復させ、長さの差をとらえます。"
     >
       {(t) => {
         const s = gw === 'on' ? Math.sin((2 * Math.PI * t) / P) : 0
         const ex = O[0] + LX * (1 + A * s)
         const ey = O[1] - LY * (1 - A * s)
-        const bright = Math.abs(s)
+        const bright = s ** 2
         const gx0 = 520
         const gx1 = 700
         const gyb = 230
         const trace: Pt[] = []
         for (let i = 0; i <= 60; i++) {
           const u = t - P + (P * i) / 60
-          const v = gw === 'on' ? Math.abs(Math.sin((2 * Math.PI * u) / P)) : 0
+          const v = gw === 'on' ? Math.sin((2 * Math.PI * u) / P) ** 2 : 0
           trace.push([gx0 + ((gx1 - gx0) * i) / 60, gyb - 46 * v])
         }
         return (

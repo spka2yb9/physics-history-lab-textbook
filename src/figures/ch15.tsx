@@ -470,7 +470,7 @@ export function FigInterval() {
 
 const SP_N = 70
 const SP_STEPS = 90 // 0.1ずつ、時間 9 まで
-const SP_UNIT = 24 // 半径1倍の粒の、時間1のときの平均的な距離（ピクセル）
+const SP_UNIT = 24 // 半径1倍の粒の、時間1のときの二乗平均平方根距離（ピクセル）
 const SP_WALKS = (() => {
   const r = rng(1905_05)
   const s = (SP_UNIT / Math.SQRT2) * Math.sqrt(0.1)
@@ -506,7 +506,7 @@ export function FigSpread() {
           onChange={setSize}
         />
       }
-      caption="同じ点から動き出した70個の粒の位置の模式図です。円の半径は出発点から粒までの平均的な距離を表します。「粒の半径」を4倍にすると、同じ時間に広がる距離は半分になります（右のグラフの点線は1倍のとき）。"
+      caption="同じ点から動き出した70個の粒の位置の模式図です。円の半径は広がりの目安で、距離を二乗して平均し、その平方根を取った値です。右のグラフで時間1と4の広がりを比べます。次に時刻をそろえ、「粒の半径」を1倍から4倍に変えます。温度と液体の粘り気が同じ場合、広がりは半分になります。"
     >
       {(t) => {
         const tm = Math.min(t, 9)
@@ -537,7 +537,7 @@ export function FigSpread() {
               時間
             </T>
             <T x={gx(0) - 6} y={gy(3) - 26} fs={12}>
-              平均的な距離
+              広がりの目安
             </T>
             {[1, 4, 9].map((m) => (
               <g key={m}>

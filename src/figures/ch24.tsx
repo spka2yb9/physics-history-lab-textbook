@@ -433,41 +433,44 @@ export function FigSlit() {
 /* ---------- 図24-7 波と粒の2つの見え方（切り替え） ---------- */
 
 export function FigTwoViews() {
-  const [mode, setMode] = useState<'none' | 'check'>('none')
-  const check = mode === 'check'
+  const [mode, setMode] = useState<'none' | 'partial' | 'check'>('none')
+  const visibility = { none: 1, partial: 0.5, check: 0 }[mode]
+  const result = { none: 'はっきりした縞', partial: '薄い縞', check: 'なだらかな分布' }[mode]
   const cy = 140
   const s1 = 112
   const s2 = 168
   const bx = 230
   const scr = 450
-  const I = (y: number) => {
-    if (check) return 0.55 * (Math.exp(-(((y - s1 + 6) / 62) ** 2)) + Math.exp(-(((y - s2 - 6) / 62) ** 2)))
-    return Math.exp(-(((y - cy) / 85) ** 2)) * Math.cos((Math.PI * (y - cy)) / 26) ** 2
+  const intensity = (y: number) => {
+    const envelope = Math.exp(-(((y - cy) / 85) ** 2))
+    const fringes = Math.cos((2 * Math.PI * (y - cy)) / 26)
+    return envelope * (1 + visibility * fringes) / 2
   }
   let curve = ''
   const stripes: { y: number; v: number }[] = []
   for (let y = 22; y <= 258; y += 2) {
-    curve += `${y === 22 ? 'M' : 'L'}${(scr + 26 + 100 * I(y)).toFixed(1)},${y}`
-    stripes.push({ y, v: I(y) })
+    curve += `${y === 22 ? 'M' : 'L'}${(scr + 26 + 100 * intensity(y)).toFixed(1)},${y}`
+    stripes.push({ y, v: intensity(y) })
   }
   return (
     <Figure
       n="24-7"
-      title="通ったすき間を調べなければ縞ができ、調べると縞が消える"
+      title="通ったすき間を見分けられるほど、干渉の縞は薄くなる"
       controls={
         <Choice
-          label="どちらのすき間を通ったかを"
+          label="通ったすき間の見分けやすさ"
           options={[
-            { value: 'none', label: '調べない' },
-            { value: 'check', label: '調べる' },
+            { value: 'none', label: '見分けられない' },
+            { value: 'partial', label: '部分的に分かる' },
+            { value: 'check', label: '完全に分かる' },
           ]}
           value={mode}
           onChange={setMode}
         />
       }
-      caption="模式図です。中央の画面の濃い所ほど電子が多く当たり、右の線はその数の分布です。「調べない」では2つのすき間を通った波が重なって縞ができます（波としての見え方）。「調べる」では電子はどちらか一方を通ったことになり、縞は消えます（粒としての見え方）。"
+      caption="模式図です。中央の濃い所ほど電子が多く当たり、右の線はその分布を表します。「部分的に分かる」を選び、縞の濃い所と薄い所の差が縮む様子を見てください。道を完全に見分けられると縞が消えます。図の濃淡は関係を示す例です。"
     >
-      <Svg id="24-7" w={730} h={290} label={check ? 'すき間の後ろに、電子がどちらを通ったかを記録する装置を置くと、画面の縞は消え、なだらかな分布になる。' : '2つのすき間を通った電子の波が重なり、画面に明るい所と暗い所の縞ができる。'}>
+      <Svg id="24-7" w={730} h={290} label={`検出画面には${result}が現れる。すき間を見分けられるほど、電子が多く当たる場所と当たりにくい場所の差が小さくなる。`}>
         <Ball x={40} y={cy} r={6} />
         <T x={40} y={cy + 24} anchor="middle" fs={12}>
           電子
@@ -475,11 +478,11 @@ export function FigTwoViews() {
         <rect x={bx - 4} y={20} width={8} height={s1 - 6 - 20} fill="var(--fig-line)" />
         <rect x={bx - 4} y={s1 + 6} width={8} height={s2 - s1 - 12} fill="var(--fig-line)" />
         <rect x={bx - 4} y={s2 + 6} width={8} height={260 - s2 - 6} fill="var(--fig-line)" />
-        {!check &&
+        {visibility > 0 &&
           [s1, s2].map((sy) =>
-            [30, 55, 80, 105, 130].map((r) => <path key={`${sy}-${r}`} d={arc(bx, sy, r, -0.6, 0.6)} fill="none" stroke="var(--fig-accent)" strokeWidth={1.5} opacity={0.75} />),
+            [30, 55, 80, 105, 130].map((r) => <path key={`${sy}-${r}`} d={arc(bx, sy, r, -0.6, 0.6)} fill="none" stroke="var(--fig-accent)" strokeWidth={1.5} opacity={0.75 * visibility} />),
           )}
-        {check && (
+        {mode !== 'none' && (
           <>
             <Box x={bx + 14} y={s1 - 12} w={60} h={24} lines="記録" fs={12} fill="box2" />
             <Box x={bx + 14} y={s2 - 12} w={60} h={24} lines="記録" fs={12} fill="box2" />
@@ -494,13 +497,10 @@ export function FigTwoViews() {
           画面
         </T>
         <T x={600} y={120} fs={13} bold tone="acc">
-          {check ? '縞が消える' : '縞ができる'}
-        </T>
-        <T x={600} y={142} fs={12}>
-          {check ? '（粒としての見え方）' : '（波としての見え方）'}
+          {result}
         </T>
         <T x={bx} y={280} anchor="middle" fs={12} tone="muted">
-          {check ? 'どちらか一方を通ったことが記録される' : '2つのすき間を通った波が重なる'}
+          {mode === 'none' ? 'どちらの道にも印を付けない' : 'すき間ごとに異なる印を付ける'}
         </T>
       </Svg>
     </Figure>
@@ -544,7 +544,7 @@ export function FigBiprism() {
           糸の太さは1000分の1mm以下。電子源から検出器までは約1.5m。
         </T>
         <T x={20} y={248} fs={12}>
-          電子は1秒に約1000個で、装置の中にはほとんどいつも1個しかない。
+          検出は1秒に約1000個。装置内に電子が2個同時にいる可能性はごく小さい。
         </T>
       </Svg>
     </Figure>

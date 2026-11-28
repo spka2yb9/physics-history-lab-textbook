@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Figure } from '../components/content'
 import { Arrow, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
-import { Choice } from '../components/controls'
+import { Choice, Range } from '../components/controls'
 import { FIELDS, FieldIcon, fieldById, type FieldId } from '../content/fields'
 import { Ball, Vel, clamp01, ease, rng, wave } from './common'
 
@@ -140,7 +140,9 @@ function vObs(x: number) {
 
 export function FigRotation() {
   const [mode, setMode] = useState<'obs' | 'pred'>('obs')
+  const [orbit, setOrbit] = useState(RINGS.length - 1)
   const v = mode === 'obs' ? vObs : vPred
+  const focus = RINGS[orbit] / R_OUT
   const cx = 165
   const cy = 150
   // グラフ
@@ -154,17 +156,21 @@ export function FigRotation() {
       still={3}
       period={40}
       controls={
-        <Choice
-          label="左の図の星の速さ"
-          options={[
-            { value: 'obs', label: '実際の観測' },
-            { value: 'pred', label: '見える物質だけで予想' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
+        <>
+          <Choice
+            label="左の図の星の速さ"
+            options={[
+              { value: 'obs', label: '観測の傾向' },
+              { value: 'pred', label: '見える物質だけで予想' },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+          <Range label="比べる軌道" min={0} max={RINGS.length - 1} value={orbit} onChange={setOrbit}
+            format={(i) => `内側から${i + 1}番目`} />
+        </>
       }
-      caption="模式図です。左は渦巻銀河を真上から見た図で、黒の矢印は星やガスの雲の速さを表します。「見える物質だけで予想」を選ぶと、外側の星ほどゆっくり回ります。右のグラフの点線が予想、実線が観測で、外側でも速さがほとんど落ちません。"
+      caption="模式図です。「比べる軌道」を外側へ動かし、同じ距離での速さの差を右の縦線で見てください。点線は見える物質だけの予想、実線は観測の傾向です。左の矢印の長さは星やガスの速さを表します。表示を切り替えると、選んだ軌道で速さがどう違うかを確かめられます。"
     >
       {(t) => (
         <Svg id="37-2" w={720} h={300} label="渦巻銀河の星が回る速さ。見える物質だけで予想すると外側ほど遅くなるが、実際の観測では外側でも速さがほとんど変わらない。">
@@ -178,7 +184,8 @@ export function FigRotation() {
             const len = 22 * v(x)
             return (
               <g key={r}>
-                <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--fig-muted)" strokeDasharray="2 4" />
+                <circle cx={cx} cy={cy} r={r} fill="none" stroke={i === orbit ? 'var(--fig-accent)' : 'var(--fig-muted)'}
+                  strokeWidth={i === orbit ? 2.5 : 1} strokeDasharray={i === orbit ? undefined : '2 4'} />
                 {[0, Math.PI].map((ph) => {
                   const a = -Math.PI / 2 + i * 1.3 + ph + w * t
                   const sx = cx + r * Math.cos(a)
@@ -211,13 +218,17 @@ export function FigRotation() {
           </T>
           <path d={curve(vObs)} fill="none" stroke="var(--fig-accent)" strokeWidth={mode === 'obs' ? 3 : 1.8} />
           <path d={curve(vPred)} fill="none" stroke="var(--fig-line)" strokeWidth={mode === 'pred' ? 2.6 : 1.5} strokeDasharray="6 4" />
+          <line x1={gx(focus)} x2={gx(focus)} y1={gy(vObs(focus))} y2={gy(vPred(focus))}
+            stroke="var(--fig-accent)" strokeWidth={3} />
+          <circle cx={gx(focus)} cy={gy(vObs(focus))} r={6} fill="var(--fig-bg)" stroke="var(--fig-accent)" strokeWidth={2} />
+          <circle cx={gx(focus)} cy={gy(vPred(focus))} r={6} fill="var(--fig-bg)" stroke="var(--fig-accent)" strokeWidth={2} />
           <T x={gx(1.15)} y={gy(1.8) + 4} anchor="end" fs={12} tone="acc">
-            実際の観測（ほぼ一定）
+            観測の傾向（外側でほぼ一定）
           </T>
           <T x={gx(1.15)} y={gy(vPred(1.15)) + 20} anchor="end" fs={12}>
             見える物質だけで予想
           </T>
-          {RINGS.map((r) => {
+          {RINGS.filter((_, i) => i !== orbit).map((r) => {
             const x = r / R_OUT
             return <circle key={r} cx={gx(x)} cy={gy(v(x))} r={4.5} fill={mode === 'obs' ? 'var(--fig-accent)' : 'var(--fig-line)'} />
           })}
@@ -531,7 +542,7 @@ export function FigHubble() {
     <Figure
       n="37-7"
       title="ハッブル定数は、測り方によって値が食い違っている"
-      caption="点が測定の値、横の線が誤差の範囲（3回に2回ほどはこの範囲に入るという幅）です。縦の帯は Planck と SH0ES の誤差の範囲を上下に伸ばしたものです。CCHP の値は別々の誤差をまとめた幅で描いています。"
+      caption="横軸で比べるのは各研究が求めた膨張率です。各行で使ったデータや推定方法は異なります。点は推定値、横の線は各推定の不確かさの幅です。縦の帯で Planck と SH0ES の幅を見比べられます。CCHP の線は、別々に報告された不確かさをまとめたものです。"
     >
       <Svg id="37-7" w={680} h={250} label="ハッブル定数の測定値。宇宙背景放射からの計算は約67.4、赤色巨星を使った測定は約70.4、セファイド変光星を使った測定は約73.0で、最初と最後は誤差の範囲が重ならない。">
         <rect x={gx(66.9)} y={34} width={gx(67.9) - gx(66.9)} height={156} fill="var(--fig-box3)" opacity={0.8} />

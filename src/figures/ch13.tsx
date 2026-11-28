@@ -501,12 +501,17 @@ export function FigScales() {
 export function FigEntropyFlow() {
   const [dir, setDir] = useState<'down' | 'up'>('down')
   const down = dir === 'down'
+  const heat = 1200
+  const hot = 600
+  const cold = 300
+  const hotChange = (down ? -heat : heat) / hot
+  const coldChange = (down ? heat : -heat) / cold
   const zx = 500
   const unit = 32
   const rows = [
-    { label: '熱い物（600K）のエントロピー', v: down ? -2 : 2 },
-    { label: '冷たい物（300K）のエントロピー', v: down ? 4 : -4 },
-    { label: '2つを合わせたエントロピー', v: down ? 2 : -2 },
+    { label: '熱い物の変化（熱の量 ÷ 600 K）', v: hotChange },
+    { label: '冷たい物の変化（熱の量 ÷ 300 K）', v: coldChange },
+    { label: '二つの変化の合計', v: hotChange + coldChange },
   ]
   return (
     <Figure
@@ -523,17 +528,17 @@ export function FigEntropyFlow() {
           onChange={setDir}
         />
       }
-      caption="棒の長さはエントロピーの変化の大きさです（単位は省略）。「熱の向き」を切り替えると、逆向きでは合計が減ります。"
+      caption="温度が変わらないとみなせる二つの物の間を、同じ熱量（1200 J）が移る模式図です。熱が出る側の変化を負、入る側の変化を正として、熱量を絶対温度で割ります。棒の単位はジュール毎ケルビン（J/K）です。「熱の向き」を切り替え、最後の行で二つの変化の合計を比べます。"
     >
       <Svg id="13-6" w={720} h={250} label="600Kの熱い物から300Kの冷たい物へ熱が移ると、熱い物のエントロピーは2減り、冷たい物は4増え、合計は2増える。逆向きに熱が移るとすると合計は2減り、このようなことは起こらない。">
-        <Reservoir x={40} y={40} w={170} hot lines={['熱い物', '600K（約327℃）']} />
-        <Reservoir x={40} y={170} w={170} hot={false} lines={['冷たい物', '300K（約27℃）']} />
+        <Reservoir x={40} y={40} w={170} hot lines={['熱い物', `${hot} K（約327℃）`]} />
+        <Reservoir x={40} y={170} w={170} hot={false} lines={['冷たい物', `${cold} K（約27℃）`]} />
         <Band x1={125} y1={down ? 88 : 168} x2={125} y2={down ? 168 : 88} w={26} fill={HEAT} />
         <T x={146} y={128} fs={12}>
           熱
         </T>
         <T x={146} y={146} fs={11.5} tone="muted">
-          （同じ量）
+          {heat} J
         </T>
         <line x1={zx} y1={34} x2={zx} y2={226} stroke="var(--fig-line)" />
         <T x={zx} y={240} anchor="middle" fs={11.5} tone="muted">

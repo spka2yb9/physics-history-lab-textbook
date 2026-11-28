@@ -8,7 +8,7 @@ import { createElement } from 'react'
 import type { Chapter } from '../src/content/types'
 import { CHAPTER_KEYS, PARTS, TERM_IGNORE, labelFor, shortFor } from '../src/content/book.ts'
 import { findTerms, termLabels } from '../src/utils/terms.ts'
-import { DFN, NOINDEX, parseDfn, stripDivs, toText } from './html.ts'
+import { DFN, NOINDEX, parseDfn, stripContainer, toText } from './html.ts'
 
 /** 1章の本文の最小文字数（図・表の中の文字とコードを除く）と図の最小数。要件で決めた分量に合わせて変える */
 const MIN_CHARS = 4000
@@ -70,7 +70,7 @@ try {
     for (const { sec, html } of secs) {
       if (html == null) continue
       // dfn の前後で区切り、読む順に「使われた」「定義された」を追う。検索索引と同じく図の中とコードは対象外
-      const body = NOINDEX.reduce(stripDivs, html).replace(/<code[\s\S]*?<\/code>/g, ' ')
+      const body = NOINDEX.reduce(stripContainer, html).replace(/<code[\s\S]*?<\/code>/g, ' ')
       let last = 0
       const pieces: (string | { term: string })[] = []
       for (const m of body.matchAll(DFN)) {
@@ -143,7 +143,7 @@ try {
       for (const m of html.matchAll(/<svg(?![^>]*(?:role="img"|aria-hidden="true"))/g)) problems.push(`role="img" の無い svg（節 ${sec.id}）: ${m[0].slice(0, 40)}`)
       if (/\*\*[^*]+\*\*/.test(html.replace(/<pre[\s\S]*?<\/pre>/g, ''))) problems.push(`Markdown の太字記法が残っている（節 ${sec.id}）`)
       // 図の中の文字とコードは本文の分量に数えない
-      const text = html
+      const text = stripContainer(html, ['span', 'who-preview'])
         .replace(/<figure[\s\S]*?<\/figure>/g, '')
         .replace(/<pre[\s\S]*?<\/pre>/g, '')
         .replace(/<[^>]+>/g, '')

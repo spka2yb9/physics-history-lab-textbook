@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { hrefFor } from '../utils/route'
 import { keyForShort, labelFor } from '../content/book'
 
@@ -19,12 +19,35 @@ interface FigureProps {
 
 /** 図解の共通枠。幅が足りないときは横スクロールで全体を見られる。中身は検索索引に入れない。 */
 export function Figure({ n, title, caption, controls, anim, children }: FigureProps) {
+  const body = useRef<HTMLDivElement>(null)
+  const [scrollable, setScrollable] = useState(false)
+  useEffect(() => {
+    const element = body.current
+    if (!element) return
+    const measure = () => setScrollable(element.scrollWidth > element.clientWidth + 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <figure className={['fig', controls ? 'fig-interactive' : '', anim ? 'fig-anim' : ''].join(' ').trim()} id={`fig-${n}`}>
       {controls && <div className="fig-controls">{controls}</div>}
-      <div className="fig-body">{children}</div>
+      <div
+        ref={body}
+        className="fig-body"
+        tabIndex={scrollable ? 0 : undefined}
+        role={scrollable ? 'group' : undefined}
+        aria-labelledby={scrollable ? `caption-${n}` : undefined}
+        aria-describedby={scrollable ? `scroll-hint-${n}` : undefined}
+      >
+        {children}
+      </div>
+      {scrollable && <div className="fig-scroll" id={`scroll-hint-${n}`}>図は左右にスクロールできます</div>}
       <figcaption>
-        <span className="fig-label">図 {n}</span> {title}
+        <span id={`caption-${n}`}><span className="fig-label">図 {n}</span> {title}</span>
         {caption && <span className="fig-caption">{caption}</span>}
       </figcaption>
     </figure>
@@ -72,6 +95,24 @@ export function Callout({ kind = 'note', title, children }: CalloutProps) {
       <div className="callout-body">{children}</div>
     </aside>
   )
+}
+
+const readingLevels = { basic: '基本解説', supplement: '補足解説', advanced: '発展解説' }
+
+export function ReadingNote({ level, title, children }: { level: keyof typeof readingLevels; title?: string; children: ReactNode }) {
+  const label = (
+    <>
+      <span className="reading-level">{readingLevels[level]}</span>
+      {title && <span className="reading-title">{title}</span>}
+    </>
+  )
+  const body = <div className="reading-body">{children}</div>
+
+  if (level === 'basic') {
+    return <div className="reading-note reading-basic"><div className="reading-heading">{label}</div>{body}</div>
+  }
+
+  return <details className="reading-note"><summary className="reading-heading">{label}</summary>{body}</details>
 }
 
 /* ---------- 用語・章リンク ---------- */

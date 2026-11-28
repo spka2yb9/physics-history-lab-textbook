@@ -229,9 +229,10 @@ export function FigSimultaneity() {
   const [view, setView] = useState<'train' | 'ground'>('ground')
   const c = 120 // 光の速さ（図の中の値）
   const v = 60 // 列車の速さ（光の速さの5割）
-  const half = 180 // 列車の長さの半分
+  const restHalf = 180 // 車内で測った列車の長さの半分
   const tf = 0.6 // ランプが光る時刻
   const train = view === 'train'
+  const half = train ? restHalf : restHalf * rate(v / c)
   return (
     <Anim
       n="17-3"
@@ -249,7 +250,7 @@ export function FigSimultaneity() {
           onChange={setView}
         />
       }
-      caption="模式図です。列車は光の速さの5割で右へ進みます。「見る立場」を切り替えると、列車の中から見た様子と地面から見た様子を比べられます。地面から見た列車の縮み（この章の後の節）は省いています。"
+      caption="模式図です。列車は光の速さの5割で右へ進みます。「見る立場」を切り替えると、ランプの点灯から光が後ろと前の壁に届くまでの時間を、車内と地面で比べられます。地面の時計を使って測ると列車が短くなることも図に反映しています。"
     >
       {(t) => {
         const s = Math.max(0, t - tf)
@@ -268,7 +269,7 @@ export function FigSimultaneity() {
         const rightFront = hitFront ? xr : emit + c * s
         const shift = train ? -((v * t) % 40) : 0
         return (
-          <Svg id="17-3" w={720} h={224} label="列車の真ん中で光ったランプの光。列車の中から見ると前と後ろの壁に同時に届く。地面から見ると、列車が右へ動くので、後ろの壁に先に、前の壁にあとで届く。">
+          <Svg id="17-3" w={720} h={238} label={`ランプの点灯から光が壁に届くまで。後ろの壁は${tBack.toFixed(2)}秒、前の壁は${tFront.toFixed(2)}秒。列車から見ると同時に、地面から見ると後ろの壁に先に届く。`}>
             <T x={16} y={20} bold fs={12.5}>
               {train ? '列車の中から見た様子' : '地面から見た様子'}
             </T>
@@ -315,6 +316,12 @@ export function FigSimultaneity() {
                 {!hitFront && <line x1={rightFront} y1={104} x2={rightFront} y2={132} stroke={LIGHT} strokeWidth={3} />}
               </>
             )}
+            <T x={16} y={211} fs={12} tone="muted">
+              点灯から光が届くまでの時間
+            </T>
+            <T x={16} y={229} fs={12} tone="acc">
+              {`後ろの壁：${hitBack ? tBack.toFixed(2) + '秒' : '未到着'}　前の壁：${hitFront ? tFront.toFixed(2) + '秒' : '未到着'}`}
+            </T>
             {train && hitBack && hitFront && (
               <T x={360} y={66} anchor="middle" fs={12.5} tone="acc">
                 前と後ろの壁に同時に届く
