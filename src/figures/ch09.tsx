@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactElement } from 'react'
-import { Figure } from '../components/content'
+import { Compare, Figure } from '../components/content'
 import { Arrow, Box, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
 import { Choice } from '../components/controls'
@@ -656,46 +656,19 @@ export function FigWeber() {
 
 /* ---------- 図9-8 計算した速さと、測った光の速さ ---------- */
 
-const SPEEDS = [
-  { label: '電気と磁気の測定から計算した速さ', sub: '（マクスウェル、1862年）', v: 310740, text: '31万740km', fill: 'var(--fig-box3)' },
-  { label: 'フィゾーが測った光の速さ', sub: '（1849年）', v: 314858, text: '31万4858km', fill: 'var(--fig-box2)' },
-  { label: 'フーコーが測った光の速さ', sub: '（1862年）', v: 298000, text: '29万8000km', fill: 'var(--fig-box2)' },
-  { label: '今の光の速さ', sub: '（今は定義された値）', v: 299792.458, text: '29万9792km', fill: 'var(--fig-box4)' },
-]
-
 export function FigSpeeds() {
-  const x0 = 300
-  const sx = (v: number) => x0 + (v / 320000) * 300
   return (
     <Figure
       n="9-8"
-      title="電気と磁気の測定から計算した速さは、光の速さとほぼ同じだった"
-      caption="棒の長さは1秒に進む距離（km）です。棒は0から描いています。点線は今の光の速さの位置です。当時の値は今の値から最大で5％ほどずれていますが、電気の測定と光の測定という無関係な2種類の実験が同じくらいの速さを示しました。"
+      title="二つの実験で得た速さは1秒に約30万km"
+      caption="1861〜1862年の論文でマクスウェルが比べた二つの値です。1865年の論文ではフーコーが測った秒速29万8000kmも比べました。現在の光の速さは秒速約29万9792kmです。"
     >
-      <Svg id="9-8" w={720} h={270} label="1秒に進む距離の比較。電気と磁気の測定から計算した速さは31万740km、フィゾーが測った光の速さは31万4858km、フーコーが測った光の速さは29万8000km、今の光の速さは29万9792km。">
-        <T x={x0} y={18} fs={12} tone="muted">
-          1秒に進む距離
-        </T>
-        <line x1={x0} y1={32} x2={x0} y2={256} stroke="var(--fig-line)" />
-        {SPEEDS.map((s, i) => {
-          const y = 60 + i * 56
-          return (
-            <g key={s.label}>
-              <T x={x0 - 12} y={y - 8} anchor="end" fs={12.5}>
-                {s.label}
-              </T>
-              <T x={x0 - 12} y={y + 11} anchor="end" fs={11.5} tone="muted">
-                {s.sub}
-              </T>
-              <rect x={x0} y={y - 13} width={sx(s.v) - x0} height={26} fill={s.fill} stroke="var(--fig-line)" />
-              <T x={sx(s.v) + 10} y={y} fs={12.5}>
-                {s.text}
-              </T>
-            </g>
-          )
-        })}
-        <line x1={sx(299792.458)} y1={32} x2={sx(299792.458)} y2={256} stroke="var(--fig-muted)" strokeDasharray="3 3" />
-      </Svg>
+      <Compare
+        panels={[
+          { label: '電気と磁気の観測から計算', tone: 'before', children: <strong>秒速 31万740 km</strong>, note: 'マクスウェル（1861〜1862年）' },
+          { label: '光と歯車を使って測定', tone: 'after', children: <strong>秒速 31万4858 km</strong>, note: 'フィゾー（1849年）' },
+        ]}
+      />
     </Figure>
   )
 }
@@ -703,6 +676,7 @@ export function FigSpeeds() {
 /* ---------- 図9-9 電磁波（動） ---------- */
 
 export function FigWave() {
+  const [view, setView] = useState<'wave' | 'point'>('wave')
   const ax = 60
   const ay = 165
   const L = 540
@@ -710,18 +684,32 @@ export function FigWave() {
   const speed = 60
   const AE = 70
   const AB = 62
+  const observationX = 270
   const dz = { x: -0.55, y: 0.48 } // 手前の向き（斜めに描く）
   return (
     <Anim
       n="9-9"
-      title="電場と磁場が互いを生みながら、光の速さで進む"
+      title="電場と磁場の変化がそろって進む"
       still={0.4}
       period={3}
-      caption="電磁波の模式図です。青の線は電場、灰色の線は磁場の強さと向きを表します。電場は上下に、磁場は手前と奥に振れ、どちらも波の進む向きと直角です。電場が強い所では磁場も強く、2つはそろって進みます。"
+      controls={
+        <Choice
+          label="観察する範囲"
+          options={[
+            { value: 'wave', label: '波全体' },
+            { value: 'point', label: '一点の変化' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      }
+      caption="真空中を一方向に進む波の模式図です。「波全体」では、青の電場と灰色の磁場の変化が右へ進む様子を追います。「一点の変化」では、黒い点を動かさず、そこに描いた二本の線の長さと向きを見ます。二つの場がゼロになるのは同じ時刻です。線の長さはそれぞれの最大値を基準に描いています。"
     >
       {(t) => {
         const ph = (2 * Math.PI * speed * t) / wl
         const val = (x: number) => Math.sin((2 * Math.PI * x) / wl - ph)
+        const local = val(observationX)
+        const pointX = ax + observationX
         let dE = ''
         let dB = ''
         const stemsE: ReactElement[] = []
@@ -736,7 +724,7 @@ export function FigWave() {
           }
         }
         return (
-          <Svg id="9-9" w={720} h={300} label="電磁波。電場は上下に、磁場は手前と奥に振れ、どちらも進む向きと直角になっている。波は右へ進む。">
+          <Svg id="9-9" w={720} h={300} label="電磁波は右へ進む。固定した一点では、上下の電場と手前・奥の磁場が同時に向きを反転する。">
             <line x1={70} y1={26} x2={100} y2={26} stroke={E_COLOR} strokeWidth={2.5} />
             <T x={108} y={26} fs={12.5}>
               電場（上下に振れる）
@@ -745,11 +733,24 @@ export function FigWave() {
             <T x={108} y={50} fs={12.5}>
               磁場（手前と奥に振れる）
             </T>
-            {stemsB}
-            {stemsE}
-            <path d={dB} fill="none" stroke={B_COLOR} strokeWidth={2} />
-            <path d={dE} fill="none" stroke={E_COLOR} strokeWidth={2.2} />
+            <g opacity={view === 'wave' ? 1 : 0.27}>
+              {stemsB}
+              {stemsE}
+              <path d={dB} fill="none" stroke={B_COLOR} strokeWidth={2} />
+              <path d={dE} fill="none" stroke={E_COLOR} strokeWidth={2.2} />
+            </g>
             <line x1={ax - 20} y1={ay} x2={ax + L} y2={ay} stroke="var(--fig-muted)" />
+            {view === 'point' && (
+              <>
+                <line x1={pointX} y1={ay} x2={pointX + dz.x * AB * local} y2={ay + dz.y * AB * local} stroke={B_COLOR} strokeWidth={4} />
+                <line x1={pointX} y1={ay} x2={pointX} y2={ay - AE * local} stroke={E_COLOR} strokeWidth={4} />
+                <circle cx={pointX} cy={ay} r={4} fill="var(--fig-line)" />
+                <line x1={pointX} y1={ay + 38} x2={pointX} y2={ay + 65} stroke="var(--fig-muted)" strokeDasharray="3 4" />
+                <T x={pointX} y={ay + 81} anchor="middle" fs={12}>
+                  観察する位置（固定）
+                </T>
+              </>
+            )}
             <Vel x1={ax + L + 10} y1={ay} x2={ax + L + 80} y2={ay} />
             <T x={ax + L + 14} y={ay + 22} fs={12.5}>
               進む向き

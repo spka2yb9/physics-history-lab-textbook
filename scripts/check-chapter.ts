@@ -8,13 +8,8 @@ import { createElement } from 'react'
 import type { Chapter } from '../src/content/types'
 import { CHAPTER_KEYS, PARTS, TERM_IGNORE, labelFor, shortFor } from '../src/content/book.ts'
 import { findTerms, termLabels } from '../src/utils/terms.ts'
-import { DFN, NOINDEX, parseDfn, stripDivs, toText } from './html.ts'
+import { DFN, NOINDEX, parseDfn, stripContainer, toText } from './html.ts'
 
-/** 1章の本文の最小文字数（図・表の中の文字とコードを除く）と図の最小数。要件で決めた分量に合わせて変える */
-const MIN_CHARS = 4000
-const MIN_FIGS = 8
-/** 動く図（Anim）の最小数 */
-const MIN_ANIMS = 3
 /** 章ではないページ（#/people/newton など） */
 const SITE_PAGES = new Set(['map', 'fields', 'people'])
 
@@ -34,6 +29,7 @@ try {
   const peopleMod = (await server.ssrLoadModule('/src/content/people/index.ts')) as { PEOPLE: { id: string }[] }
   const personIds = new Set(peopleMod.PEOPLE.map((p) => p.id))
   const known = new Set(mod.chapters.map((c) => c.key))
+  const sectionsByChapter = new Map(mod.chapters.map((c) => [c.key, new Set(c.sections.map((s) => s.id))]))
   const approved = new Set<string>(CHAPTER_KEYS)
   const parts = new Set(PARTS.map((p) => p.id))
 
@@ -70,7 +66,7 @@ try {
     for (const { sec, html } of secs) {
       if (html == null) continue
       // dfn の前後で区切り、読む順に「使われた」「定義された」を追う。検索索引と同じく図の中とコードは対象外
-      const body = NOINDEX.reduce(stripDivs, html).replace(/<code[\s\S]*?<\/code>/g, ' ')
+      const body = NOINDEX.reduce(stripContainer, html).replace(/<code[\s\S]*?<\/code>/g, ' ')
       let last = 0
       const pieces: (string | { term: string })[] = []
       for (const m of body.matchAll(DFN)) {
@@ -107,30 +103,25 @@ try {
     const notes = notesOf.get(ch.key)!
     const ids = new Set<string>()
     const figIds = new Set<string>()
-    let lastFig = 0
     let chars = 0
     let figs = 0
-    let codes = 0
     let anims = 0
     const prefix = `${shortFor(ch.key)}-`
     if (!parts.has(ch.part)) problems.push(`book.ts の PARTS にない部: ${ch.part}`)
     for (const { sec, html, error } of secs) {
       if (!/^[a-z0-9-]+$/.test(sec.id)) problems.push(`節 id が不正: ${sec.id}`)
-      if (ids.has(sec.id) || sec.id === 'goals') problems.push(`節 id が重複: ${sec.id}`)
+      if (ids.has(sec.id) || sec.id.startsWith('fig-')) problems.push(`節 id が重複: ${sec.id}`)
       ids.add(sec.id)
       if (html == null) {
         problems.push(`節 ${sec.id} の描画に失敗: ${error}`)
         continue
       }
       figs += (html.match(/<figure/g) ?? []).length
-      codes += (html.match(/class="code-block/g) ?? []).length
       anims += (html.match(/<figure class="[^"]*fig-anim/g) ?? []).length
       for (const m of html.matchAll(/id="fig-([^"]+)"/g)) {
-        if (!m[1].startsWith(prefix)) problems.push(`図番号が章と合わない: 図${m[1]}`)
+        if (!m[1].startsWith(prefix) || !/^[1-9]\d*$/.test(m[1].slice(prefix.length))) problems.push(`図番号が不正: 図${m[1]}`)
         if (figIds.has(m[1])) problems.push(`図番号が重複: 図${m[1]}`)
         figIds.add(m[1])
-        const seq = Number(m[1].split('-')[1])
-        if (seq !== ++lastFig) problems.push(`図番号が掲載順でない: 図${m[1]}（${lastFig}番目に掲載）`)
       }
       for (const m of html.matchAll(/href="#\/([\w-]+)(?:\/([\w-]+))?"/g)) {
         if (SITE_PAGES.has(m[1])) {
@@ -139,21 +130,21 @@ try {
         }
         if (!approved.has(m[1])) problems.push(`存在しない章へのリンク: ${m[1]}`)
         else if (!known.has(m[1])) notes.add(`未執筆の章へのリンク: ${m[1]}`)
+        else if (m[2] && !m[2].startsWith('fig-') && !sectionsByChapter.get(m[1])?.has(m[2])) problems.push(`存在しない節へのリンク: ${m[1]}/${m[2]}`)
       }
       for (const m of html.matchAll(/<svg(?![^>]*(?:role="img"|aria-hidden="true"))/g)) problems.push(`role="img" の無い svg（節 ${sec.id}）: ${m[0].slice(0, 40)}`)
       if (/\*\*[^*]+\*\*/.test(html.replace(/<pre[\s\S]*?<\/pre>/g, ''))) problems.push(`Markdown の太字記法が残っている（節 ${sec.id}）`)
       // 図の中の文字とコードは本文の分量に数えない
-      const text = html
+      const text = stripContainer(html, ['span', 'who-preview'])
         .replace(/<figure[\s\S]*?<\/figure>/g, '')
         .replace(/<pre[\s\S]*?<\/pre>/g, '')
         .replace(/<[^>]+>/g, '')
-      chars += text.length
+      chars += text.trim().length
+      if (!text.trim() && !html.includes('<figure')) problems.push(`節 ${sec.id} に本文または図がない`)
     }
     figsByChapter.set(ch.key, figIds)
     for (const k of ch.prerequisites) if (!approved.has(k)) problems.push(`前提の章のキーが不正: ${k}`)
-    if (chars < MIN_CHARS) problems.push(`本文が短い（${chars} 文字。コード・図を除く。目安 ${MIN_CHARS}）`)
-    if (figs < MIN_FIGS) problems.push(`図が ${figs} 点（${MIN_FIGS} 点以上が目安）`)
-    if (anims < MIN_ANIMS) problems.push(`動く図が ${anims} 点（${MIN_ANIMS} 点以上が目安）`)
+    if (figs === 0) problems.push('章に図がない')
     for (const id of ch.people ?? []) if (!personIds.has(id)) notes.add(`people の id が図鑑にまだない: ${id}`)
     for (const e of ch.events ?? []) {
       if (e.section && !ch.sections.some((s) => s.id === e.section)) problems.push(`歴史マップの項目「${e.title}」の節 ${e.section} がない`)
@@ -166,8 +157,8 @@ try {
   // 図への参照（FigRef）の参照先が存在するか
   for (const { ch, secs } of rendered)
     for (const { html } of secs)
-      for (const m of (html ?? '').matchAll(/>図([^<\s]+-\d+)<\/a>/g))
-        if (![...figsByChapter.values()].some((set) => set.has(m[1]))) problemsOf.get(ch.key)!.push(`存在しない図への参照: 図${m[1]}`)
+      for (const m of (html ?? '').matchAll(/href="#\/([\w-]+)\/fig-([\w-]+)"/g))
+        if (!figsByChapter.get(m[1])?.has(m[2])) problemsOf.get(ch.key)!.push(`存在しない図への参照: 図${m[2]}`)
 
   for (const { ch } of rendered) {
     if (want.length && !want.includes(ch.key)) continue

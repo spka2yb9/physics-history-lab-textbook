@@ -292,142 +292,27 @@ export function FigMirror() {
   )
 }
 
-/* ---------- 図31-4 ウーの実験（動・切り替え） ---------- */
-
-const P4 = 6
-const ELEC = (() => {
-  const r = rng(3157)
-  return Array.from({ length: 56 }, () => ({
-    t0: r() * (P4 - 1.3),
-    down: r() < 0.7,
-    ang: (r() - 0.5) * 1.0,
-    x0: (r() - 0.5) * 40,
-  }))
-})()
+/* ---------- 図31-4 呉健雄らの実験と鏡に映した場合の比較 ---------- */
 
 export function FigWu() {
-  const [world, setWorld] = useState<'real' | 'mirror'>('real')
-  const mirror = world === 'mirror'
-  const cx = 210
-  const cy = 170
   return (
-    <Anim
-      n="31-4"
-      title="ウーの実験：電子は原子核のN極と反対の向きに多く飛び出した"
-      still={5.4}
-      period={P4}
-      controls={
-        <Choice
-          label="見る世界"
-          options={[
-            { value: 'real', label: '実際の実験' },
-            { value: 'mirror', label: '鏡に映した世界' },
-          ]}
-          value={world}
-          onChange={setWorld}
-        />
-      }
-      caption="模式図で、偏りの大きさは実際の値ではありません。コイルの電流がつくる磁場でコバルト60の原子核のN極をそろえ、飛び出す電子を上と下で数えます。「鏡に映した世界」を選ぶと、電流の向きが逆になってN極が下を向きますが、電子の飛ぶ向きは下のままです。電子がN極の側に多く飛ぶことになり、実際の結果と合いません。"
-    >
-      {(t) => {
-        const tt = t % P4
-        let up = 0
-        let down = 0
-        const dots = ELEC.map((e, i) => {
-          const a = tt - e.t0
-          if (a < 0) return null
-          if (e.down) down++
-          else up++
-          if (a > 1.2) return null
-          const dist = 20 + a * 100
-          const sy = e.down ? 1 : -1
-          return <circle key={i} cx={cx + e.x0 + dist * Math.sin(e.ang)} cy={cy + sy * dist * Math.cos(e.ang)} r={3} fill="var(--fig-line)" />
-        })
-        const nUp = mirror ? -1 : 1
-        const arrowFront = mirror ? -1 : 1
-        return (
-          <Svg id="31-4" w={720} h={340} label="コイルの中のコバルト60の原子核のN極がそろえられ、電子が上下に飛び出す。実際の実験では電子はN極と反対の下向きに多く飛ぶ。鏡に映した世界ではN極が下を向くが電子は下に多く飛び、N極の側に多く飛ぶことになるので、実際には起こらない。">
-            <T x={cx} y={20} anchor="middle" fs={12} tone="muted">
-              上
-            </T>
-            <T x={cx} y={326} anchor="middle" fs={12} tone="muted">
-              下
-            </T>
-            {/* コイル（奥側は点線） */}
-            <path d={`M${cx - 95},${cy} A95,20 0 0 1 ${cx + 95},${cy}`} fill="none" stroke="var(--fig-muted)" strokeWidth={2} strokeDasharray="4 4" />
-            {dots}
-            <rect x={cx - 34} y={cy - 7} width={68} height={14} rx={2} fill="var(--fig-box2)" stroke="var(--fig-line)" />
-            {[-22, 0, 22].map((dx) => (
-              <g key={dx}>
-                <Arrow x1={cx + dx} y1={cy + nUp * 2} x2={cx + dx} y2={cy - nUp * 26} accent={false} />
-              </g>
-            ))}
-            <path d={`M${cx - 95},${cy} A95,20 0 0 0 ${cx + 95},${cy}`} fill="none" stroke="var(--fig-line)" strokeWidth={3} />
-            <Arrow x1={cx - 60 - 10 * arrowFront} y1={cy + 16.3 - 1.6 * arrowFront} x2={cx - 60 + 10 * arrowFront} y2={cy + 16.3 + 1.6 * arrowFront} />
-            <T x={cx + 102} y={cy + 6} fs={12}>
-              コイル
-            </T>
-            <T x={cx + 102} y={cy + 24} fs={12} tone="muted">
-              {mirror ? '電流の向きが逆' : '電流の向き'}
-            </T>
-            <T x={16} y={cy - 50} fs={12}>
-              {mirror ? 'N極は下向き' : 'N極は上向き'}
-            </T>
-            <T x={16} y={cy - 26} fs={12} tone="muted">
-              コバルト60
-            </T>
-            <line x1={84} y1={cy - 26} x2={cx - 36} y2={cy - 3} stroke="var(--fig-muted)" />
-            {/* 数えた電子 */}
-            <T x={430} y={60} bold>
-              飛び出した電子の数
-            </T>
-            <T x={430} y={92} fs={12.5}>
-              上へ
-            </T>
-            <rect x={480} y={84} width={Math.max(0.5, up * 4.5)} height={16} fill="var(--fig-box3)" stroke="var(--fig-line)" />
-            <T x={486 + up * 4.5} y={92} fs={12}>
-              {String(up)}
-            </T>
-            <T x={430} y={124} fs={12.5}>
-              下へ
-            </T>
-            <rect x={480} y={116} width={Math.max(0.5, down * 4.5)} height={16} fill="var(--fig-box3)" stroke="var(--fig-line)" />
-            <T x={486 + down * 4.5} y={124} fs={12}>
-              {String(down)}
-            </T>
-            {mirror ? (
-              <>
-                <Cross x={440} y={196} s={8} />
-                <T x={460} y={190} fs={12.5} tone="danger">
-                  電子がN極の側に多く飛ぶ
-                </T>
-                <T x={460} y={212} fs={12.5} tone="danger">
-                  実際の実験とは逆で、起こらない
-                </T>
-              </>
-            ) : (
-              <>
-                <T x={430} y={190} fs={12.5}>
-                  電子はN極と反対の向き
-                </T>
-                <T x={430} y={212} fs={12.5}>
-                  （下）に多く飛ぶ
-                </T>
-              </>
-            )}
-            <T x={430} y={262} fs={12} tone="muted">
-              鏡に映すと、電流と原子核の回る向きは
-            </T>
-            <T x={430} y={282} fs={12} tone="muted">
-              逆になるが、電子の飛ぶ上下の向きは
-            </T>
-            <T x={430} y={302} fs={12} tone="muted">
-              変わらない
-            </T>
-          </Svg>
-        )
-      }}
-    </Anim>
+    <Figure n="31-4" title="鏡に映すと、核の回転と電子の向きの関係が変わる" caption="模式図です。青い矢印は電子が多く出た向きです。鏡像では電子の上下はそのままで、核を上から見た回転が逆になります。鏡の中の組み合わせは実際の測定と異なります。">
+      <Svg id="31-4" fit w={420} h={230} label="実際の実験ではコバルトの核を上から見ると左回りで、電子は下に多く出る。縦の鏡に映すと回転が右回りになるが、電子の方向は下のまま。鏡像は実際の結果と一致しない。">
+        <line x1={210} x2={210} y1={13} y2={211} stroke="var(--line)" strokeDasharray="4 4" />
+        {[{ x: 105, mirror: false }, { x: 315, mirror: true }].map(({ x, mirror }) => (
+          <g key={x}>
+            <T x={x} y={23} anchor="middle" fs={15} bold>{mirror ? '鏡に映すと' : '実際の測定'}</T>
+            <ellipse cx={x} cy={94} rx={32} ry={18} fill="var(--fig-box2)" stroke="var(--fig-line)" />
+            <path d={`M${x - 45} 93 Q${x} 47 ${x + 45} 93`} fill="none" stroke="var(--fig-line)" strokeWidth={1.5} />
+            <Arrow x1={x + (mirror ? 32 : -32)} y1={82} x2={x + (mirror ? 45 : -45)} y2={93} />
+            <T x={x} y={52} anchor="middle" fs={13}>{mirror ? '上から見て右回り' : '上から見て左回り'}</T>
+            <Arrow x1={x} y1={117} x2={x} y2={163} accent />
+            <T x={x} y={185} anchor="middle" fs={14}>多く飛んだ向き</T>
+            <T x={x} y={207} anchor="middle" fs={13} tone="muted">{mirror ? '回転の向きだけが逆' : '下向きの電子が多い'}</T>
+          </g>
+        ))}
+      </Svg>
+    </Figure>
   )
 }
 
@@ -656,10 +541,10 @@ export function FigBeta() {
   return (
     <Anim
       n="31-7"
-      title="β線を出す崩壊では、Wボソンが一瞬だけ現れて電子と反ニュートリノに変わる"
+      title="β崩壊で出る電子と反ニュートリノを、Wの波線を使って表す"
       still={6}
       period={P8}
-      caption="第29章のファインマン図と同じく、下から上へ時間が進みます。点線の横線が今の時刻で、その下が起きたことです。中性子の中のダウンクォークの1つがアップクォークに変わると、中性子は陽子になります。そのとき現れたWボソンは、すぐに電子（β線）と反ニュートリノに変わります。"
+      caption="第29章のファインマン図と同じく、下から上へ時間が進みます。点線の横線が今の時刻で、その下が起きたことです。中性子の中のダウンクォークの1つがアップクォークに変わると、中性子は陽子になります。Wの波線は相互作用を計算する項の一部です。検出できる重いWボソンは、この崩壊ではつくられません。上端で、電子（β線）と反ニュートリノの線を確認してください。"
     >
       {(t) => {
         const tt = t % P8
@@ -668,10 +553,10 @@ export function FigBeta() {
         const step = yNow > V1.y ? 0 : yNow > V2.y ? 1 : yNow > 60 ? 2 : 3
         const level = [0, 2, 3, 4][step] // 右の説明のどこまで進んだか
         const clip = 'clip-31-7'
-        const steps = ['ダウンクォークの1つが', 'アップクォークに変わる', 'Wボソンが一瞬だけ現れる', 'Wボソンが電子と', '反ニュートリノに変わる', '中性子が陽子になり、', 'β線（電子）が出る']
+        const steps = ['ダウンクォークの1つが', 'アップクォークに変わる', '仮想のWを波線で表す', '電子と反ニュートリノの', '線が出る', '中性子が陽子になり、', 'β線（電子）が出る']
         const stepOf = [1, 1, 2, 3, 3, 4, 4]
         return (
-          <Svg id="31-7" w={720} h={340} label="下から上へ時間が進む図。中性子をつくる3つのクォーク（アップ、ダウン、ダウン）のうちダウンの1つがアップに変わり、そこから出たWボソンが電子と反ニュートリノに変わる。上には陽子（アップ、ダウン、アップ）が残る。">
+          <Svg id="31-7" w={720} h={340} label="下から上へ時間が進む図。中性子をつくる3つのクォーク（アップ、ダウン、ダウン）のうちダウンの1つがアップに変わり、仮想のWに対応する波線を経て、電子と反ニュートリノの線が出る。上には陽子（アップ、ダウン、アップ）が残る。">
             <defs>
               <clipPath id={clip}>
                 <rect x={0} y={yNow} width={440} height={340} />
@@ -704,7 +589,7 @@ export function FigBeta() {
               <circle cx={V1.x} cy={V1.y} r={4} fill="var(--fig-line)" />
               <circle cx={V2.x} cy={V2.y} r={4} fill="var(--fig-line)" />
               <TC x={262} y={186} color={WCOL} fs={12.5} bold>
-                Wボソン
+                仮想のW
               </TC>
               <T x={210} y={210} fs={12}>
                 ダウンがアップに変わる

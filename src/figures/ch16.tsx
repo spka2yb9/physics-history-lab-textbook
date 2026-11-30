@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Figure } from '../components/content'
+import { Compare, Figure } from '../components/content'
 import { Arrow, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
 import { Choice, Range } from '../components/controls'
@@ -564,80 +564,31 @@ export function FigApparatus() {
   )
 }
 
-/* ---------- 図16-7 装置を回すと縞はずれるはずだった（動・切り替え） ---------- */
+/* ---------- 図16-7 予想された縞と、実際の縞 ---------- */
+
+const FRINGE_COMPARISON = [
+  { id: '16-7-prediction', label: '予想', result: '暗い縞が右へずれる', shift: 0.4 },
+  { id: '16-7-observation', label: '1887年の観測', result: '暗い縞はほぼ同じ位置', shift: 0.008 },
+]
 
 export function FigRotate() {
-  const [mode, setMode] = useState<'expected' | 'actual'>('expected')
-  const P = 8
-  const amp = mode === 'expected' ? 0.2 : 0.004
-  const fw = 60
   return (
-    <Anim
+    <Figure
       n="16-7"
-      title="装置を回すと縞が動くはずだったが、実際にはほとんど動かなかった"
-      still={P / 2}
-      period={P}
-      controls={
-        <Choice
-          label="表示"
-          options={[
-            { value: 'expected', label: '予想（エーテルの風がある）' },
-            { value: 'actual', label: '実際の結果（1887年）' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-      }
-      caption="左は上から見た装置、右は望遠鏡で見た縞です（模式図）。装置をゆっくり90度回すと、予想では縞が縞の間隔の0.4だけずれるはずでした。実際のずれはその40分の1程度より小さいものでした。点線は回し始めたときの暗い縞の位置です。"
+      title="装置を90度回した後の縞を比べる"
+      caption="模式図です。点線は装置を回す前の暗い縞の位置です。エーテルの風があれば、装置を回したあとに暗い縞がこの線からずれると見込まれました。"
     >
-      {(t) => {
-        const ph = (1 - Math.cos((2 * Math.PI * t) / P)) / 2 // 0→1→0
-        const ang = (ph * Math.PI) / 2
-        const shift = amp * (1 - Math.cos(2 * ang)) // 0〜2amp
-        const cx = 170
-        const cy = 160
-        const L = 90
-        const arm = (a: number) => [cx + L * Math.cos(a), cy - L * Math.sin(a)] as Pt
-        const a1 = arm(-ang)
-        const a2 = arm(Math.PI / 2 - ang)
-        const fx = 420
-        const fy = 90
-        const fwid = 260
-        const zero = fx + fwid / 2
-        return (
-          <Svg id="16-7" w={720} h={300} label="上から見た干渉計の装置が90度回る。予想では右の縞が縞の間隔の0.4だけ横にずれるはずだが、実際の結果では縞はほとんど動かない。">
-            <T x={cx} y={18} anchor="middle" bold>
-              上から見た装置
-            </T>
-            <circle cx={cx} cy={cy} r={L + 12} fill="var(--fig-box)" stroke="var(--fig-line)" />
-            <line x1={cx} y1={cy} x2={a1[0]} y2={a1[1]} stroke="var(--fig-line)" strokeWidth={3} />
-            <line x1={cx} y1={cy} x2={a2[0]} y2={a2[1]} stroke="var(--fig-line)" strokeWidth={3} />
-            <circle cx={a1[0]} cy={a1[1]} r={6} fill="var(--fig-line)" />
-            <circle cx={a2[0]} cy={a2[1]} r={6} fill="var(--fig-line)" />
-            <circle cx={cx} cy={cy} r={5} fill="var(--fig-accent)" />
-            <Vel x1={40} y1={284} x2={150} y2={284} />
-            <T x={160} y={284} fs={12}>
-              地球の進む向き
-            </T>
-            <T x={cx} y={39} anchor="middle" fs={12} tone="muted">
-              {`回した角度：${Math.round((ang * 180) / Math.PI)}度`}
-            </T>
-            <T x={fx + fwid / 2} y={18} anchor="middle" bold>
-              望遠鏡で見た縞
-            </T>
-            <Fringes x={fx} y={fy} w={fwid} h={110} fw={fw} shift={shift} />
-            <line x1={zero} y1={fy - 10} x2={zero} y2={fy + 120} stroke="var(--fig-text)" strokeDasharray="4 3" strokeWidth={1.5} />
-            <Arrow x1={zero + shift * fw} y1={fy + 136} x2={zero + shift * fw} y2={fy + 116} />
-            <T x={fx + fwid / 2} y={fy + 158} anchor="middle" fs={12.5}>
-              {mode === 'expected' ? `縞のずれ：縞の間隔の${shift.toFixed(2)}` : '縞はほとんど動かない'}
-            </T>
-            <T x={fx + fwid / 2} y={fy + 180} anchor="middle" fs={12} tone={mode === 'expected' ? 'muted' : 'acc'}>
-              {mode === 'expected' ? '90度回すと0.4ずれるはず' : '予想の40分の1程度より小さい'}
-            </T>
+      <Compare panels={FRINGE_COMPARISON.map(({ id, label, result, shift }) => ({
+        label,
+        note: result,
+        children: (
+          <Svg id={id} w={280} h={88} fit label={result}>
+            <Fringes x={4} y={8} w={272} h={72} fw={60} shift={shift} />
+            <line x1={140} y1={0} x2={140} y2={87} stroke="#fff" strokeDasharray="4 3" strokeWidth={2} />
           </Svg>
-        )
-      }}
-    </Anim>
+        ),
+      }))} />
+    </Figure>
   )
 }
 

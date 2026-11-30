@@ -2,3 +2,5 @@ node_modules
 dist
 *.tsbuildinfo
 .DS_Store
+# Windows の代替ストリーム（zip 展開時に macOS で独立ファイルになる）
+*Zone.Identifier*

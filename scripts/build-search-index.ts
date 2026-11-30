@@ -8,7 +8,7 @@ import { createServer } from 'vite'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
 import type { Chapter } from '../src/content/types'
-import { DFN, NOINDEX, parseDfn, stripDivs, toText, type TermDef } from './html.ts'
+import { DFN, NOINDEX, parseDfn, stripContainer, toText, type TermDef } from './html.ts'
 
 const server = await createServer({
   server: { middlewareMode: true },
@@ -32,7 +32,7 @@ try {
         chapterTitle: ch.title,
         sectionId: sec.id,
         sectionTitle: sec.title,
-        text: toText(NOINDEX.reduce(stripDivs, html)),
+        text: toText(NOINDEX.reduce(stripContainer, html)),
       })
     }
   }
@@ -51,7 +51,7 @@ try {
   const out = (file: string, data: unknown) => writeFileSync(new URL(`../src/content/${file}`, import.meta.url), JSON.stringify(data))
   out('search-index.json', entries)
   // 目次などに使う章の情報（節の本文を除く）。アプリは本文を章ごとに遅れて読み込む。
-  out('chapter-meta.json', mod.chapters.map(({ sections, ...rest }) => ({ ...rest, sections: sections.map(({ id, title }) => ({ id, title })) })))
+  out('chapter-meta.json', mod.chapters.map(({ sections, sources: _sources, ...rest }) => ({ ...rest, sections: sections.map(({ id, title }) => ({ id, title })) })))
   out('terms.json', [...terms.values()])
   console.log(`search index: ${entries.length} entries from ${mod.chapters.length} chapters and ${peopleMod.PEOPLE.length} people, ${terms.size} terms`)
 } finally {

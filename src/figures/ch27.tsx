@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Figure } from '../components/content'
+import { Compare, Figure } from '../components/content'
 import { Arrow, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
 import { Choice } from '../components/controls'
@@ -431,7 +431,7 @@ export function FigPenetrate() {
       title="α線は紙で、β線はアルミニウムの板で止まり、γ線は鉛の厚い板でも一部が通り抜ける"
       still={2.3}
       period={6}
-      caption="模式図です。α線は紙1枚で止まります。β線は紙を通り抜け、厚さ数mmのアルミニウムの板で止まります。γ線は紙もアルミニウムの板も通り抜け、鉛や鉄の厚い板で弱められますが、一部は通り抜けます。"
+      caption="模式図です。α線は紙1枚で止まります。図のβ線は紙を通り抜け、厚さ数mmのアルミニウムの板で止まります。必要な厚さはβ線のエネルギーによって違います。γ線は紙もアルミニウムの板も通り抜け、鉛や鉄の厚い板で弱められますが、一部は通り抜けます。"
     >
       {(t) => (
         <Svg id="27-6" w={720} h={250} label="左の線源から出たα線、β線、γ線が、紙、アルミニウムの板、鉛の厚い板に向かって進む。α線は紙で止まり、β線はアルミニウムの板で止まり、γ線は鉛の板で多くが止まるが一部は通り抜ける。">
@@ -530,7 +530,7 @@ export function FigChain() {
       title="ウラン238は、α線とβ線を出しながら別の元素に変わり、鉛206で止まる"
       still={end + 0.5}
       period={end + 3.5}
-      caption="主な道筋だけを描いた模式図です。横は原子番号（周期表の順番）、丸の中の数は名前の後の数（原子の重さが水素の原子の約何倍かを表す数）で、下ほど軽くなります。斜めの矢印はα線を出す崩壊、点線の横の矢印はβ線を出す崩壊です。半減期は国際原子力機関（IAEA）の値を丸めたものです。"
+      caption="主な道筋だけを描いた模式図です。横は原子番号（周期表の順番）、丸の中の数は名前の後の数（陽子と中性子の数の合計）で、下ほど合計が小さくなります。斜めの矢印はα線を出す崩壊、点線の横の矢印はβ線を出す崩壊です。半減期は国際原子力機関（IAEA）の値を丸めたものです。"
     >
       {(t) => {
         const cur = Math.min(CHAIN.length - 1, Math.floor(Math.max(0, t) / STEP))
@@ -613,121 +613,40 @@ export function FigChain() {
   )
 }
 
-/* ---------- 図27-8 原子核はばらばらの時刻に崩壊し、全体は半分ずつ減る（動・切り替え） ---------- */
+/* ---------- 図27-8 半減期ごとに残る数 ---------- */
 
-const HL = 2 // 図の中の半減期（秒）
-const T_END = 5 * HL
-
-/** n 個の原子核が崩壊する時刻（決まった種の乱数で作る）。種は、数による違いが見やすい並びになるものを選んだ */
-function decayTimes(n: number, seed: number): number[] {
-  const r = rng(seed)
-  return Array.from({ length: n }, () => (-HL / Math.LN2) * Math.log(1 - r()))
-}
-
-const TIMES: Record<string, number[]> = { '16': decayTimes(16, 272), '100': decayTimes(100, 107), '400': decayTimes(400, 118) }
+const halfLifeStages = [
+  { label: '初め', count: 16, note: '最初の数' },
+  { label: '半減期一回分の後', count: 8, note: '初めの半分' },
+  { label: '半減期二回分の後', count: 4, note: '初めの四分の一' },
+]
 
 export function FigHalfLife() {
-  const [count, setCount] = useState<'16' | '100' | '400'>('100')
-  const times = TIMES[count]
-  const n = times.length
-  const side = Math.round(Math.sqrt(n))
-  const cell = 260 / side
-  const sorted = [...times].sort((a, b) => a - b)
-  const gx = (s: number) => 380 + (s / T_END) * 320
-  const gy = (v: number) => 262 - (v / n) * 200
   return (
-    <Anim
+    <Figure
       n="27-8"
-      title="一つ一つの原子核はばらばらの時刻に崩壊し、全体としては半減期ごとに半分になる"
-      still={4.3}
-      period={T_END + 2}
-      controls={
-        <Choice
-          label="原子核の数"
-          options={[
-            { value: '16', label: '16個' },
-            { value: '100', label: '100個' },
-            { value: '400', label: '400個' },
-          ]}
-          value={count}
-          onChange={setCount}
-        />
-      }
-      caption="模式図です。それぞれの原子核が崩壊する時刻は乱数で決めていて、どの原子核が先に崩壊するかは予測できません。右のグラフの青の線は残っている原子核の数、点線は半減期ごとにちょうど半分になる線です。「原子核の数」を16個にすると青の線は点線から大きくずれ、400個にすると点線にほぼ重なります。"
+      title="半分になった後、残った数がまた半分になる"
+      caption="色のついた丸は、変化せず残った原子核です。図は平均の減り方を示しています。一つ一つの原子核がいつ変化するかは予測できず、数が少ないほど平均からのずれが目立ちます。"
     >
-      {(t) => {
-        const tt = Math.min(t, T_END)
-        const left = times.filter((d) => d > tt).length
-        let step = `M${gx(0)},${gy(n)}`
-        let v = n
-        for (const d of sorted) {
-          if (d > tt) break
-          step += ` H${gx(d).toFixed(1)} V${gy(v - 1).toFixed(1)}`
-          v--
-        }
-        step += ` H${gx(tt).toFixed(1)}`
-        const ideal = Array.from({ length: 81 }, (_, i) => {
-          const s = (i / 80) * T_END
-          return `${i ? 'L' : 'M'}${gx(s).toFixed(1)},${gy(n * Math.pow(0.5, s / HL)).toFixed(1)}`
-        }).join(' ')
-        return (
-          <Svg id="27-8" w={720} h={330} label="左に並んだ原子核が、ばらばらの時刻に崩壊していく。右のグラフでは、残っている原子核の数が、半減期がたつごとにほぼ半分になる。原子核の数が少ないと、半分からのずれが大きい。">
-            {times.map((d, i) => {
-              const x = 30 + (i % side) * cell + cell / 2
-              const y = 34 + Math.floor(i / side) * cell + cell / 2
-              const r = cell * 0.36
-              const alive = d > tt
-              const flash = !alive && tt - d < 0.3
-              return (
-                <g key={i}>
-                  <circle cx={x} cy={y} r={r} fill={alive ? 'var(--fig-box2)' : 'var(--fig-bg)'} stroke={alive ? 'var(--fig-line)' : 'var(--fig-muted)'} strokeWidth={alive ? 1.2 : 0.8} />
-                  {flash && <circle cx={x} cy={y} r={r * 1.7} fill="none" stroke="var(--fig-accent)" strokeWidth={1.5} />}
-                </g>
-              )
-            })}
-            <circle cx={40} cy={314} r={6} fill="var(--fig-box2)" stroke="var(--fig-line)" />
-            <T x={52} y={314} fs={12}>
-              まだ崩壊していない
-            </T>
-            <circle cx={180} cy={314} r={6} fill="var(--fig-bg)" stroke="var(--fig-muted)" />
-            <T x={192} y={314} fs={12}>
-              崩壊した
-            </T>
-
-            <line x1={gx(0)} y1={gy(0)} x2={gx(T_END) + 8} y2={gy(0)} stroke="var(--fig-line)" />
-            <line x1={gx(0)} y1={gy(0)} x2={gx(0)} y2={gy(n) - 10} stroke="var(--fig-line)" />
-            {[1, 2, 3, 4, 5].map((k) => (
-              <g key={k}>
-                <line x1={gx(k * HL)} y1={gy(0)} x2={gx(k * HL)} y2={gy(0) + 5} stroke="var(--fig-line)" />
-                <line x1={gx(k * HL)} y1={gy(0)} x2={gx(k * HL)} y2={gy(n)} stroke="var(--fig-muted)" strokeWidth={0.6} strokeDasharray="2 5" />
-                <T x={gx(k * HL)} y={gy(0) + 16} anchor="middle" fs={11.5} tone="muted">
-                  {String(k)}
-                </T>
-              </g>
+      <Compare panels={halfLifeStages.map(({ label, count, note }) => ({
+        label,
+        note,
+        children: (
+          <Svg id={`27-8-${count}`} w={160} h={94} fit label={`16個の丸のうち、残っているのは${count}個。`}>
+            {Array.from({ length: 16 }, (_, i) => (
+              <circle
+                key={i}
+                cx={32 + (i % 4) * 32}
+                cy={14 + Math.floor(i / 4) * 22}
+                r={7}
+                fill={i < count ? 'var(--fig-accent)' : 'none'}
+                stroke={i < count ? 'var(--fig-accent)' : 'var(--fig-muted)'}
+              />
             ))}
-            <T x={gx(T_END / 2)} y={gy(0) + 36} anchor="middle" fs={12}>
-              たった時間（半減期の何倍か）
-            </T>
-            {[
-              [1, '最初の数'],
-              [0.5, '半分'],
-              [0.25, '4分の1'],
-              [0.125, '8分の1'],
-            ].map(([f, s]) => (
-              <T key={String(s)} x={gx(0) - 8} y={gy(n * Number(f))} anchor="end" fs={11.5} tone="muted">
-                {String(s)}
-              </T>
-            ))}
-            <path d={ideal} fill="none" stroke="var(--fig-muted)" strokeWidth={1.5} strokeDasharray="5 4" />
-            <path d={step} fill="none" stroke="var(--fig-accent)" strokeWidth={2.2} />
-            <circle cx={gx(tt)} cy={gy(left)} r={4.5} fill="var(--fig-accent)" />
-            <T x={gx(0) + 10} y={22} fs={12.5}>
-              {`最初の数 ${n}個　いま残っている数 ${left}個`}
-            </T>
           </Svg>
-        )
-      }}
-    </Anim>
+        ),
+      }))} />
+    </Figure>
   )
 }
 

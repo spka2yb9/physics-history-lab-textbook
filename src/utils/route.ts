@@ -19,6 +19,8 @@ export interface Route {
   section: string | null
   /** 人物ページの id */
   id: string | null
+  /** 検索結果から来た場合の検索語 */
+  query?: string
 }
 
 const SITE_PAGES = new Set(['map', 'fields', 'people'])
@@ -30,7 +32,8 @@ export function parseHash(hash: string): Route {
   const [, a, b = null] = m
   if (a === 'people') return b ? { ...base, page: 'person', id: b } : { ...base, page: 'people' }
   if (SITE_PAGES.has(a)) return { ...base, page: a as Page, section: b }
-  return { ...base, page: 'chapter', chapter: a, section: b }
+  const query = hash.includes('?') ? new URLSearchParams(hash.slice(hash.indexOf('?') + 1)).get('q') : null
+  return { ...base, page: 'chapter', chapter: a, section: b, query: query || undefined }
 }
 
 export function hrefFor(chapter: string, section?: string): string {

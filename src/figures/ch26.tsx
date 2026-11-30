@@ -919,3 +919,54 @@ export function FigQubit() {
     </Figure>
   )
 }
+
+/* ---------- 図26-11 量子ビットの干渉 ---------- */
+
+export function FigQubitInterference() {
+  const [alignment, setAlignment] = useState<'same' | 'opposite'>('same')
+  const same = alignment === 'same'
+  const p0 = same ? 100 : 0
+  return (
+    <Figure
+      n="26-11"
+      title="波の重ね方で、測ったときに出る答えが変わる"
+      controls={
+        <Choice
+          label="二つの波の向き"
+          options={[
+            { value: 'same', label: '同じ向き' },
+            { value: 'opposite', label: '逆向き' },
+          ]}
+          value={alignment}
+          onChange={setAlignment}
+        />
+      }
+      caption="量子ビット一個の模式図です。波の向きを変えて、最後に出る答えを比べてください。重ねずに測ると0と1は同じ割合で出ます。決まった手順で波を重ねると、どちらか一方だけが出ます。"
+    >
+      <Svg id="26-11" w={680} h={202} label={`直接測ると0も1も50%。波を重ねてから測ると0が${p0}%、1が${100 - p0}%。`}>
+        <Box x={16} y={69} w={143} h={64} lines={['波を用意', same ? '同じ向き' : '逆向き']} />
+        <Arrow x1={163} y1={90} x2={228} y2={45} />
+        <Arrow x1={163} y1={111} x2={228} y2={157} />
+        <Box x={234} y={15} w={162} h={60} lines="直接測る" />
+        <Box x={234} y={127} w={162} h={60} lines="重ねて測る" />
+        <Arrow x1={400} y1={45} x2={445} y2={45} />
+        <Arrow x1={400} y1={157} x2={445} y2={157} />
+        {[
+          { y: 20, p: 50 },
+          { y: 132, p: p0 },
+        ].map(({ y, p }) => (
+          <g key={y}>
+            {[p, 100 - p].map((value, i) => (
+              <g key={i}>
+                <T x={457} y={y + i * 26 + 8} fs={12}>{i}</T>
+                <rect x={478} y={y + i * 26} width={114} height={15} fill="var(--fig-box)" stroke="var(--fig-muted)" />
+                <rect x={478} y={y + i * 26} width={114 * value / 100} height={15} fill="var(--fig-accent)" />
+                <T x={604} y={y + i * 26 + 8} fs={12}>{`${value}%`}</T>
+              </g>
+            ))}
+          </g>
+        ))}
+      </Svg>
+    </Figure>
+  )
+}

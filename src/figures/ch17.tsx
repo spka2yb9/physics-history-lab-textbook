@@ -229,9 +229,10 @@ export function FigSimultaneity() {
   const [view, setView] = useState<'train' | 'ground'>('ground')
   const c = 120 // 光の速さ（図の中の値）
   const v = 60 // 列車の速さ（光の速さの5割）
-  const half = 180 // 列車の長さの半分
+  const restHalf = 180 // 車内で測った列車の長さの半分
   const tf = 0.6 // ランプが光る時刻
   const train = view === 'train'
+  const half = train ? restHalf : restHalf * rate(v / c)
   return (
     <Anim
       n="17-3"
@@ -249,7 +250,7 @@ export function FigSimultaneity() {
           onChange={setView}
         />
       }
-      caption="模式図です。列車は光の速さの5割で右へ進みます。「見る立場」を切り替えると、列車の中から見た様子と地面から見た様子を比べられます。地面から見た列車の縮み（この章の後の節）は省いています。"
+      caption="模式図です。列車は光の速さの5割で右へ進みます。「見る立場」を切り替えると、ランプの点灯から光が後ろと前の壁に届くまでの時間を、車内と地面で比べられます。地面の時計を使って測ると列車が短くなることも図に反映しています。"
     >
       {(t) => {
         const s = Math.max(0, t - tf)
@@ -268,7 +269,7 @@ export function FigSimultaneity() {
         const rightFront = hitFront ? xr : emit + c * s
         const shift = train ? -((v * t) % 40) : 0
         return (
-          <Svg id="17-3" w={720} h={224} label="列車の真ん中で光ったランプの光。列車の中から見ると前と後ろの壁に同時に届く。地面から見ると、列車が右へ動くので、後ろの壁に先に、前の壁にあとで届く。">
+          <Svg id="17-3" w={720} h={238} label={`ランプの点灯から光が壁に届くまで。後ろの壁は${tBack.toFixed(2)}秒、前の壁は${tFront.toFixed(2)}秒。列車から見ると同時に、地面から見ると後ろの壁に先に届く。`}>
             <T x={16} y={20} bold fs={12.5}>
               {train ? '列車の中から見た様子' : '地面から見た様子'}
             </T>
@@ -315,6 +316,12 @@ export function FigSimultaneity() {
                 {!hitFront && <line x1={rightFront} y1={104} x2={rightFront} y2={132} stroke={LIGHT} strokeWidth={3} />}
               </>
             )}
+            <T x={16} y={211} fs={12} tone="muted">
+              点灯から光が届くまでの時間
+            </T>
+            <T x={16} y={229} fs={12} tone="acc">
+              {`後ろの壁：${hitBack ? tBack.toFixed(2) + '秒' : '未到着'}　前の壁：${hitFront ? tFront.toFixed(2) + '秒' : '未到着'}`}
+            </T>
             {train && hitBack && hitFront && (
               <T x={360} y={66} anchor="middle" fs={12.5} tone="acc">
                 前と後ろの壁に同時に届く
@@ -491,31 +498,20 @@ export function FigRateCurve() {
 /* ---------- 図17-6 長さの縮み ---------- */
 
 export function FigContraction() {
-  const rowsB = [0, 0.5, 0.8, 0.9, 0.99]
-  const LEN = 320
   return (
-    <Figure n="17-6" title="動いている物は、動く向きにだけ縮んで測られる" caption="止まっている人から見たロケットの長さです（模式図）。縮む割合は時計の進みと同じです。ロケットの中の人から見ると、長さは変わりません。">
-      <Svg id="17-6" w={720} h={290} label="止まっているロケットと、光の速さの5割、8割、9割、9割9分で動くロケット。動く向きの長さだけが、約0.87倍、10分の6、約0.44倍、約0.14倍に縮み、高さは変わらない。">
-        {rowsB.map((b, i) => {
-          const y = 36 + i * 50
-          const r = rate(b)
-          const len = LEN * r
-          return (
-            <g key={b}>
-              <T x={16} y={y} fs={12.5}>
-                {b === 0 ? '止まっているとき' : `${speedWords(b)}の速さ`}
-              </T>
-              <Rocket x={170} y={y} len={len} h={28} />
-              {b > 0 && <Vel x1={170 + len + 10} y1={y} x2={170 + len + 40} y2={y} />}
-              <T x={540} y={y} fs={12.5} tone={b === 0 ? undefined : 'acc'}>
-                {b === 0 ? '長さはそのまま' : `長さは${rateWords(r)}`}
-              </T>
-            </g>
-          )
-        })}
-        <T x={170} y={278} fs={12} tone="muted">
-          高さ（動く向きと直角の長さ）は、どの速さでも変わらない
-        </T>
+    <Figure
+      n="17-6"
+      title="発射台から測ると、動く向きの長さが縮む"
+      caption="左端をそろえて描いた模式図です。発射台の時計を使い、ロケットの前端と後端を同じ時刻に記録します。ロケットの中で測る長さは、発射前と同じです。"
+    >
+      <Svg id="17-6" w={342} h={190} fit label="同じロケットを発射台にいる人が測る。上は発射前、下は光速の8割で進む途中。進む向きの長さだけが約6割に縮み、高さは同じ。">
+        <T x={12} y={24} bold fs={16}>発射前</T>
+        <Rocket x={12} y={51} len={276} h={24} />
+        <T x={12} y={101} bold fs={16}>発射台から見た飛行中</T>
+        <Rocket x={12} y={128} len={165.6} h={24} />
+        <Vel x1={188} y1={128} x2={246} y2={128} />
+        <T x={254} y={133} fs={14}>進む向き</T>
+        <T x={12} y={172} fs={14} tone="acc">光速の8割の速さで飛ぶと、長さは約6割</T>
       </Svg>
     </Figure>
   )

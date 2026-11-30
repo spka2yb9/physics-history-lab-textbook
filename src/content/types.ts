@@ -21,10 +21,19 @@ export interface Chapter {
   /** 前提となる章のキー */
   prerequisites: string[]
   sections: Section[]
+  /** 章の説明・数値・図解の根拠となる資料 */
+  sources?: ChapterSource[]
   /** この章に登場する科学者（people の id）。章末に人物カードを並べ、人物ページの「関連する章」にも使う */
   people?: string[]
   /** 歴史マップに載せる、この章で扱う発見や実験 */
   events?: MapEvent[]
+}
+
+export interface ChapterSource {
+  title: string
+  href: string
+  note: string
+  accessedAt: string
 }
 
 /** 歴史マップの1項目（発見・実験・論文など）。 */

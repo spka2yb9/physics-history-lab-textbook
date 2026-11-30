@@ -71,9 +71,10 @@ export function FigLegend() {
 
 /* ---------- 図1-3 斜面を転がる球（動） ---------- */
 
-const G = 300 // 図の中の重力の強さ（ピクセル毎秒毎秒）
-const H = 100 // 出発の高さ
-const LEFT = { x0: 40, y0: 50, x1: 300, y1: 150 }
+const G = 160 // 図の中の重力の強さ（ピクセル毎秒毎秒）
+const H = 55 // 出発の高さ
+const LEFT = { x0: 25, y0: 51, x1: 152, y1: 106 }
+const FLAT_END = 380
 
 export function FigSlopes() {
   const [angle, setAngle] = useState<'35' | '15' | '0'>('15')
@@ -84,7 +85,7 @@ export function FigSlopes() {
   const v0 = Math.sqrt(2 * G * H)
   const flat = angle === '0'
   const a2 = G * Math.sin(th)
-  const t2 = flat ? (700 - LEFT.x1) / v0 : v0 / a2
+  const t2 = flat ? (FLAT_END - LEFT.x1) / v0 : v0 / a2
   const period = flat ? t1 + t2 + 0.6 : 2 * (t1 + t2)
   const L2 = flat ? 0 : H / Math.sin(th)
   const end = { x: LEFT.x1 + L2 * Math.cos(th), y: LEFT.y1 - L2 * Math.sin(th) }
@@ -97,7 +98,7 @@ export function FigSlopes() {
     const onRight = (s: number) => ({ x: LEFT.x1 + s * Math.cos(th), y: LEFT.y1 - s * Math.sin(th) })
     if (flat) {
       if (t < t1) return onLeft(0.5 * a1 * t * t)
-      return { x: Math.min(LEFT.x1 + v0 * (t - t1), 700), y: LEFT.y1 }
+      return { x: Math.min(LEFT.x1 + v0 * (t - t1), FLAT_END), y: LEFT.y1 }
     }
     if (t < t1) return onLeft(0.5 * a1 * t * t)
     if (t < t1 + t2) {
@@ -130,30 +131,26 @@ export function FigSlopes() {
           onChange={setAngle}
         />
       }
-      caption="坂と球の間に、動きをじゃまする力がまったくないとした模式図です。右の坂をゆるくするほど、球は遠くまで転がって同じ高さに戻ります。右を水平にすると、戻るための高さがないので、球は同じ速さで進み続けます。"
+      caption="空気の抵抗などで動きが失われないとした模式図です。右の坂がゆるいほど、同じ高さに達するまで遠くへ進みます。右が水平なら、球はそのまま進み続けます。"
     >
       {(t) => {
         const p = pos(t % period)
         return (
-          <Svg id="1-3" w={720} h={200} label="左の坂を下りた球が、右の坂を出発点と同じ高さまで上る。右の坂を水平にすると、球は止まらずに進み続ける。">
-            <line x1={20} y1={LEFT.y0} x2={710} y2={LEFT.y0} stroke="var(--fig-muted)" strokeDasharray="6 5" />
-            <T x={430} y={34} tone="muted" fs={12}>
-              出発点と同じ高さ
-            </T>
+          <Svg id="1-3" w={400} h={155} fit label="左の坂を下りた球が、右の坂を出発点と同じ高さまで上る。右の坂を水平にすると、球は止まらずに進み続ける。">
+            <line x1={18} y1={LEFT.y0} x2={388} y2={LEFT.y0} stroke="var(--fig-muted)" strokeDasharray="5 4" />
+            <T x={374} y={22} anchor="end" tone="muted" fs={16}>出発点の高さ</T>
             <path
-              d={`M${LEFT.x0},${LEFT.y0} L${LEFT.x1},${LEFT.y1} ${flat ? `L710,${LEFT.y1}` : `L${end.x},${end.y} L${end.x + 20},${end.y}`} L${flat ? 710 : end.x + 20},${LEFT.y1 + 20} L${LEFT.x0},${LEFT.y1 + 20} Z`}
+              d={`M${LEFT.x0},${LEFT.y0} L${LEFT.x1},${LEFT.y1} ${flat ? `L388,${LEFT.y1}` : `L${end.x},${end.y} L${end.x + 20},${end.y}`} L${flat ? 388 : end.x + 20},${LEFT.y1 + 18} L${LEFT.x0},${LEFT.y1 + 18} Z`}
               fill="var(--fig-box)"
               stroke="var(--fig-line)"
             />
-            <T x={44} y={34} fs={12}>
-              出発点
-            </T>
+            <T x={25} y={22} fs={16}>出発点</T>
             {flat && (
-              <T x={560} y={182} fs={12} tone="acc">
+              <T x={374} y={142} anchor="end" fs={16} tone="acc">
                 どこまでも進む
               </T>
             )}
-            <Ball x={p.x} y={p.y - 11} r={11} />
+            <Ball x={p.x} y={p.y - 8} r={8} />
           </Svg>
         )
       }}
@@ -213,7 +210,7 @@ export function FigPush() {
   return (
     <Anim
       n="1-5"
-      title="押す力が大きいほど、質量が小さいほど、速さは早く増える"
+      title="同じ力なら軽い台車の方が速さの増え方が大きい"
       still={2}
       period={3.6}
       controls={
@@ -230,11 +227,11 @@ export function FigPush() {
           />
         </>
       }
-      caption="押す力を2倍にすると、下のグラフの線の傾き（速さの増え方）も2倍になります。質量を2倍にすると、傾きは半分になります。点線は「力1倍・質量1倍」の線です。"
+      caption="摩擦を無視した模式図です。点線は「力1倍・質量1倍」です。質量を1倍にして押す力だけを変え、線の傾きを比べます。次に押す力をそろえて質量だけを変えます。図を一時停止したままでも線の傾きを比べられます。"
     >
       {(t) => {
         const tt = Math.min(t, 3)
-        const x = 60 + 0.5 * a * tt * tt
+        const x = 100 + 0.4 * a * tt * tt
         const v = a * tt
         return (
           <Svg id="1-5" w={680} h={300} label="一定の力で押し続けた台車の速さが、時間とともに一定の割合で増える。力を大きくすると増え方が大きくなり、質量を大きくすると小さくなる。">
@@ -257,13 +254,13 @@ export function FigPush() {
               速さ
             </T>
             <line x1={gx(0)} y1={gy(0)} x2={gx(3)} y2={gy(k * 3)} stroke="var(--fig-muted)" strokeDasharray="4 4" />
-            <line x1={gx(0)} y1={gy(0)} x2={gx(tt)} y2={gy(v)} stroke="var(--fig-accent)" strokeWidth={2.5} />
+            <line x1={gx(0)} y1={gy(0)} x2={gx(3)} y2={gy(a * 3)} stroke="var(--fig-accent)" strokeWidth={2.5} />
             <circle cx={gx(tt)} cy={gy(v)} r={5} fill="var(--fig-accent)" />
             <T x={450} y={190} fs={12.5}>
               {`押す力 ${force}倍、質量 ${mass}倍のとき`}
             </T>
             <T x={450} y={212} fs={12.5} tone="acc">
-              {`速さの増え方は ${(force / Number(mass)).toFixed(1).replace('.0', '')}倍`}
+              {`速さの増え方は ${force / Number(mass)}倍`}
             </T>
           </Svg>
         )

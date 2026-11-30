@@ -33,8 +33,13 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
 
   if (!open) return null
 
+  const resultHref = (h: Hit) => {
+    const href = hrefFor(h.entry.chapter, h.entry.sectionId)
+    return h.entry.chapter === 'people' ? href : `${href}?q=${encodeURIComponent(q.trim())}`
+  }
+
   const go = (h: Hit) => {
-    location.hash = hrefFor(h.entry.chapter, h.entry.sectionId)
+    location.hash = resultHref(h)
     onClose()
   }
 
@@ -72,7 +77,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
           {q && index && hits.length === 0 && <li className="search-empty">見つかりませんでした</li>}
           {hits.map((h, i) => (
             <li key={`${h.entry.chapter}-${h.entry.sectionId}`} role="option" aria-selected={i === active} className={i === active ? 'active' : ''}>
-              <a href={hrefFor(h.entry.chapter, h.entry.sectionId)} onClick={(e) => { e.preventDefault(); go(h) }} onMouseEnter={() => setActive(i)}>
+              <a href={resultHref(h)} onClick={onClose} onMouseEnter={() => setActive(i)}>
                 <span className="search-where">
                   {h.entry.chapter === 'people' ? h.entry.chapterTitle : `${labelFor(h.entry.chapter)} ${h.entry.chapterTitle}`} › {h.entry.sectionTitle}
                 </span>

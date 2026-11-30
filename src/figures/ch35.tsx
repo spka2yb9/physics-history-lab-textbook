@@ -3,7 +3,7 @@ import { Compare, Figure } from '../components/content'
 import { Arrow, Box, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
 import { Range } from '../components/controls'
-import { Ball, Cross, Force, Trail, Vel, clamp01, wave } from './common'
+import { Ball, Force, Trail, Vel, clamp01, wave } from './common'
 
 /** ブラックホールの黒（ダークモードでも黒く見せる） */
 const HOLE = '#0b0c0f'
@@ -220,86 +220,23 @@ export function FigBalance() {
   )
 }
 
-/* ---------- 図35-4 白色矮星の質量と大きさ（スライダー） ---------- */
-
-/** チャンドラセカールの限界（太陽の質量を1とする） */
-const MCH = 1.44
-/** 相対性理論を入れない計算の半径（地球の半径を1とする目安） */
-const rNonRel = (m: number) => 1.2285 / Math.cbrt(m / MCH)
-/** 相対性理論を入れた計算の半径（近似の式。限界で0になる） */
-const rRel = (m: number) => (m >= MCH ? 0 : rNonRel(m) * Math.sqrt(1 - (m / MCH) ** (4 / 3)))
-const WX = (m: number) => 70 + m * 200
-const WY = (r: number) => 230 - r * 60
+/* ---------- 図35-4 白色矮星として残れる質量の上限 ---------- */
 
 export function FigWhiteDwarf() {
-  const [m, setM] = useState(0.6)
-  const mm = Math.round(m * 10) / 10
-  const ok = mm < MCH
-  const r = rRel(mm)
-  const curve = (f: (m: number) => number, to: number) =>
-    Array.from({ length: 80 }, (_, k) => 0.16 + ((to - 0.16) * k) / 79)
-      .map((v, k) => `${k ? 'L' : 'M'}${WX(v).toFixed(1)},${WY(f(v)).toFixed(1)}`)
-      .join(' ')
   return (
-    <Figure
-      n="35-4"
-      title="重い白色矮星ほど小さく、太陽の約1.4倍を超えると重力を支えきれない"
-      controls={<Range label="白色矮星の質量" min={0.2} max={1.6} step={0.1} value={m} onChange={setM} format={(v) => `太陽の${(Math.round(v * 10) / 10).toFixed(1)}倍`} />}
-      caption="「白色矮星の質量」を動かすと、グラフの点と右の球の大きさが変わります。相対性理論を入れた計算（実線）では、太陽の約1.4倍で半径が0になり、それより重い星はつり合う大きさを持てません。相対性理論を入れない計算（点線）には、この限界が現れません。曲線は近似の式で描いた目安です。"
-    >
-      <Svg id="35-4" w={700} h={290} label="横軸は白色矮星の質量、縦軸は半径。重いほど半径は小さくなる。相対性理論を入れた計算では、太陽の約1.4倍で半径が0になり、それより重い白色矮星はない。相対性理論を入れない計算には限界がない。">
-        <T x={20} y={26} fs={12}>
-          半径（地球の半径を1とする）
-        </T>
-        <line x1={WX(0)} y1={WY(0)} x2={WX(0)} y2={WY(3)} stroke="var(--fig-line)" />
-        <line x1={WX(0)} y1={WY(0)} x2={WX(1.65)} y2={WY(0)} stroke="var(--fig-line)" />
-        {[1, 2, 3].map((v) => (
-          <T key={v} x={WX(0) - 8} y={WY(v)} anchor="end" fs={11.5} tone="muted">
-            {v}
-          </T>
-        ))}
-        {[0.5, 1, 1.5].map((v) => (
-          <g key={v}>
-            <line x1={WX(v)} y1={WY(0)} x2={WX(v)} y2={WY(0) + 5} stroke="var(--fig-line)" />
-            <T x={WX(v)} y={WY(0) + 17} anchor="middle" fs={11.5} tone="muted">
-              {v}
-            </T>
-          </g>
-        ))}
-        <T x={WX(1.65)} y={WY(0) + 40} anchor="end" fs={12}>
-          質量（太陽の質量を1とする）
-        </T>
-        <line x1={WX(MCH)} y1={WY(0)} x2={WX(MCH)} y2={WY(2.1)} stroke="var(--fig-line)" strokeDasharray="4 4" />
-        <T x={WX(MCH) + 6} y={WY(2.1)} fs={12}>
-          限界：太陽の
-        </T>
-        <T x={WX(MCH) + 6} y={WY(2.1) + 17} fs={12}>
-          約1.4倍
-        </T>
-        <path d={curve(rNonRel, 1.62)} fill="none" stroke="var(--fig-muted)" strokeWidth={2} strokeDasharray="5 4" />
-        <path d={curve(rRel, MCH)} fill="none" stroke="var(--fig-accent)" strokeWidth={2.5} />
-        <line x1={200} y1={48} x2={226} y2={48} stroke="var(--fig-muted)" strokeWidth={2} strokeDasharray="5 4" />
-        <T x={232} y={48} fs={12}>
-          相対性理論なし（1926年）
-        </T>
-        <line x1={200} y1={70} x2={226} y2={70} stroke="var(--fig-accent)" strokeWidth={2.5} />
-        <T x={232} y={70} fs={12}>
-          相対性理論あり（1930年）
-        </T>
-        {ok ? <circle cx={WX(mm)} cy={WY(r)} r={5.5} fill="var(--fig-accent)" /> : <Cross x={WX(mm)} y={WY(0) - 14} s={7} />}
-        {/* 右：大きさの比較 */}
-        <T x={570} y={20} anchor="middle" bold>
-          {`質量 太陽の${mm.toFixed(1)}倍`}
-        </T>
-        <circle cx={570} cy={135} r={40} fill="none" stroke="var(--fig-muted)" strokeDasharray="4 4" />
-        {ok && <circle cx={570} cy={135} r={Math.max(2, r * 40)} fill="var(--fig-box3)" fillOpacity={0.85} stroke="var(--fig-accent)" strokeWidth={1.5} />}
-        {!ok && <Cross x={570} y={135} />}
-        <T x={570} y={250} anchor="middle" fs={12.5} tone={ok ? undefined : 'danger'}>
-          {ok ? `半径 地球の約${r.toFixed(1)}倍` : 'つり合う大きさがなく、つぶれていく'}
-        </T>
-        <T x={570} y={272} anchor="middle" fs={12} tone="muted">
-          点線の円：地球の大きさ
-        </T>
+    <Figure n="35-4" title="電子の支えには上限がある" caption="燃料を使い終えた星の中心部の模式図です。太陽の約1.4倍は、白色矮星を考えるときの目安です。上限を超えた中心部が何になるかは、この比較だけでは決まりません。">
+      <Svg id="35-4" fit w={400} h={170} label="上限より軽い中心部は、内向きの重力と外向きの圧力がつり合って白色矮星になる。上限を超えた中心部は、電子の圧力では重力を支えられない。">
+        <T x={100} y={24} anchor="middle" bold fs={15}>上限より軽い</T>
+        <T x={300} y={24} anchor="middle" bold fs={15}>上限を超える</T>
+        <line x1={200} x2={200} y1={14} y2={156} stroke="var(--line)" />
+        <circle cx={100} cy={88} r={30} fill="var(--fig-box3)" stroke="var(--fig-accent)" strokeWidth={2} />
+        <Arrow x1={41} y1={88} x2={65} y2={88} />
+        <Arrow x1={100} y1={88} x2={122} y2={88} accent />
+        <circle cx={300} cy={88} r={30} fill="var(--fig-box2)" stroke="var(--fig-line)" strokeDasharray="4 4" />
+        <Arrow x1={243} y1={88} x2={284} y2={88} />
+        <Arrow x1={357} y1={88} x2={316} y2={88} />
+        <T x={100} y={145} anchor="middle" fs={14}>白色矮星として残る</T>
+        <T x={300} y={145} anchor="middle" fs={14}>電子では支えきれない</T>
       </Svg>
     </Figure>
   )
@@ -412,7 +349,7 @@ export function FigCollapse() {
       title="縮み続ける星を遠くから見ると、縮み方が遅くなり、届く光の間隔が延びて弱くなる"
       still={4.5}
       period={13}
-      caption="星の表面から同じ間隔で出した光の波を、遠くの観測者が受け取るようすの模式図です。星がシュヴァルツシルトの半径（点線の円）に近づくほど、光が届く間隔は長くなり、波長は伸びて（赤い側へずれて）、光は弱くなります。星と一緒に落ちていく人の時計では、縮みきるまでの時間は1日ほどです。"
+      caption="星の表面から同じ間隔で出した光を、遠くの観測者が受け取る様子です。星が点線の円に近づくほど、光が届く間隔は長くなり、光は弱くなります。星と一緒に落ちる人の時計では、有限の時間でこの境界を通過します。約1日という本文の時間は、崩壊を計算した一例です。"
     >
       {(t) => {
         const tt = t % 13

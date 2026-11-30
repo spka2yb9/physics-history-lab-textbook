@@ -1,18 +1,55 @@
-import { Fragment, type ReactNode } from 'react'
+import './glossary.css'
+import { Fragment, useId, type ReactNode } from 'react'
 import { lifeLabel, personById, portraitUrl, type Person } from '../content/people'
 import { FieldIcon, fieldById } from '../content/fields'
-import { personHref } from '../utils/route'
+import { hrefFor, personHref } from '../utils/route'
+import type { MapEvent } from '../content/types'
+
+export function ChapterTimeline({ chapterKey, events }: { chapterKey: string; events: MapEvent[] }) {
+  if (events.length === 0) return null
+  const ordered = [...events].sort((first, second) => first.year - second.year)
+  return (
+    <nav className="chapter-timeline" aria-label="章の年表">
+      <h3>章の年表</h3>
+      <ol>
+        {ordered.map((event) => (
+          <li key={`${event.year}-${event.title}`}>
+            <span className="timeline-year">{event.yearLabel ?? `${event.year}年`}</span>
+            {event.section ? <a href={hrefFor(chapterKey, event.section)}>{event.title}</a> : event.title}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
 
 /* ---------- 人物へのリンク ---------- */
 
-/** 本文の中の人物名。科学者図鑑の人物ページへリンクする。文字を省略すると短い名前（「ニュートン」）を出す。 */
+/** 本文の中の人物名。押すと肖像と概要を表示する。 */
 export function Who({ id, children }: { id: string; children?: ReactNode }) {
+  const previewId = useId()
   const p = personById.get(id)
-  if (!p) return <>{children ?? id}</> // 図鑑にまだいない人。リンクにしない
+  if (!p) return <>{children ?? id}</>
   return (
-    <a className="who" href={personHref(id)}>
-      {children ?? p.short}
-    </a>
+    <>
+      <button type="button" className="gloss who" popoverTarget={previewId} aria-haspopup="dialog">
+        {children ?? p.short}
+      </button>
+      <span className="who-preview gloss-pop" id={previewId} popover="auto" role="dialog" aria-labelledby={`${previewId}-name`}>
+        <span className="gloss-head">
+          <PortraitImg p={p} size="sm" />
+          <span className="who-preview-person">
+            <span className="gloss-term" id={`${previewId}-name`}>{p.name}</span>
+            <span className="who-preview-meta">{lifeLabel(p)}</span>
+          </span>
+          <button type="button" className="gloss-close" popoverTarget={previewId} popoverTargetAction="hide" aria-label="閉じる">
+            ×
+          </button>
+        </span>
+        <span>{p.tagline}</span>
+        <a className="gloss-at" href={personHref(id)}>科学者図鑑で詳しく見る</a>
+      </span>
+    </>
   )
 }
 
@@ -52,10 +89,10 @@ export function PortraitImg({ p, size = 'md' }: { p: Person; size?: 'sm' | 'md' 
   if (p.portrait)
     return <img className={`portrait portrait-${size}`} src={portraitUrl(p.portrait.file)} alt={`${p.name}の肖像`} loading="lazy" decoding="async" />
   return (
-    <div className={`portrait portrait-${size} portrait-none f-${p.field}`} role="img" aria-label={`${p.name}（肖像なし）`}>
+    <span className={`portrait portrait-${size} portrait-none f-${p.field}`} role="img" aria-label={`${p.name}（肖像なし）`}>
       <FieldIcon id={p.field} size={size === 'sm' ? 18 : 28} />
       <span className="portrait-initial">{p.short.slice(0, 1)}</span>
-    </div>
+    </span>
   )
 }
 

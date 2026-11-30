@@ -765,7 +765,7 @@ export function FigExpansion() {
       title="空間が広がると、銀河の間の距離が広がり、進む光の波長も伸びる"
       still={T_ARRIVE + 0.4}
       period={T_ARRIVE + 2}
-      caption="模式図です。格子は空間の目盛りで、全体が同じ割合で広がります。銀河そのものは自分の重力でまとまっているので膨らまず、楕円の大きさは変わりません。銀河Aを出た光の波長は銀河Bに届くまでの間に、空間が広がった割合だけ伸びます。"
+      caption="模式図です。再生して、格子の間隔と下段の光の波長が同じ倍率で広がるところを見てください。倍率は銀河Aが光を出したときを1とした値です。楕円で描いた銀河の大きさは変わりません。"
     >
       {(t) => {
         const tt = Math.min(t, T_ARRIVE)
@@ -776,10 +776,11 @@ export function FigExpansion() {
         const hlines = [-1.5, -0.5, 0.5, 1.5].filter((c) => Math.abs(c * s) < 112)
         const emitted = t >= T_EMIT
         const wl = WL0 * (a / (1 + EXP_RATE * T_EMIT))
+        const ratio = (wl / WL0).toFixed(2)
         const lx = px(Math.min(chiAt(tt), 3)) - 13
         const arrived = t >= T_ARRIVE
         return (
-          <Svg id="33-10" w={720} h={320} label="空間の目盛りの格子が広がり、銀河の間の距離が広がる。銀河の大きさは変わらない。銀河Aを出た光が銀河Bへ進む間に、光の波長が伸びる。">
+          <Svg id="33-10" w={720} h={348} label="光を出した時点と比べると、銀河間の距離と波長は同じ倍率で伸びる。銀河の大きさは変わらない。">
             {vlines.map((c) => (
               <line key={`v${c}`} x1={px(c)} x2={px(c)} y1={cy - 112} y2={cy + 112} stroke="var(--fig-muted)" strokeWidth={0.8} opacity={0.6} />
             ))}
@@ -814,6 +815,9 @@ export function FigExpansion() {
             {emitted && <path d={wave(560, 270, wl * 3 > 140 ? 140 : wl * 3, 6, wl)} fill="none" stroke="var(--fig-accent)" strokeWidth={2} />}
             <T x={20} y={302} fs={11.5} tone="muted">
               格子：空間の目盛り　楕円：銀河（大きさは変わらない）　波線：銀河Aから銀河Bへ進む光
+            </T>
+            <T x={20} y={329} fs={14} bold>
+              {emitted ? `光が出たときに比べて　銀河間の距離 ${ratio}倍 ／ 光の波長 ${ratio}倍` : '銀河Aが光を出す前'}
             </T>
           </Svg>
         )

@@ -16,7 +16,6 @@
   --on-navy: #f4f1e8;
   --on-navy-muted: #b9c2d6;
   --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', serif;
-  --eq-font: 'Times New Roman', 'Noto Serif', 'STIX Two Math', serif;
   --topbar-h: 60px;
 
   --fig-bg: #fffdf9;
@@ -166,7 +165,26 @@
 .chapter h1, .chapter h2, .site-article h1, .site-article h2, .home h1, .home h2 { font-family: var(--serif); }
 
 /* ===== 章のページ固有 ===== */
-.who { text-decoration-style: dotted; }
+.who.gloss { color: var(--accent); }
+.who-preview.gloss-pop { width: min(24rem, calc(100vw - 24px)); }
+.who-preview .portrait { flex: none; }
+.who-preview-person { flex: 1; min-width: 0; }
+.who-preview-meta { display: block; color: var(--fg-muted); font-size: 0.85em; }
+.who-preview::backdrop { background: transparent; }
+@supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
+  .who-preview.gloss-pop {
+    position-area: bottom;
+    justify-self: anchor-center;
+    margin: 8px 0;
+    position-try-fallbacks: flip-block, --who-preview-center;
+  }
+  @position-try --who-preview-center {
+    position-area: none;
+    inset: 0;
+    justify-self: center;
+    margin: auto;
+  }
+}
 .chapter-people { margin-top: 3rem; }
 .chapter .chapter-people h2 { font-size: 1.2rem; }
 
@@ -229,24 +247,13 @@
 .hero-p-maxwell { left: 27%; top: -4%; width: 26%; height: 62%; }
 .hero-p-planck { left: 31%; bottom: -6%; width: 22%; height: 52%; }
 .hero-p-einstein { left: 50%; top: 10%; width: 38%; height: 94%; }
-.hero-eq { position: absolute; font-family: var(--eq-font); color: #eef1ff; opacity: 0.85; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
-.hero-eq-1 { left: 5%; top: 5%; font-size: 26px; }
-.hero-eq-2 { right: 4%; top: 6%; font-size: 19px; }
-.hero-eq-3 { right: 8%; top: 32%; font-size: 26px; }
-.hero-eq-4 { right: 3%; top: 48%; font-size: 24px; }
-.hero-eq-5 { right: 3%; bottom: 8%; font-size: 21px; }
-.hero-eq-6 { left: 4%; bottom: 7%; font-size: 18px; }
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; margin: -24px -14px 0; background: none; }
   .hero-text { padding: 28px 14px 22px; }
   .hero-art { min-height: 220px; border-radius: 0; }
   .hero-credit { margin: 6px 14px 0; }
-  .hero-eq-2, .hero-eq-6 { display: none; }
 }
 @media (max-width: 520px) {
-  .hero-eq-3 { display: none; }
-  .hero-eq-1 { font-size: 21px; }
-  .hero-eq-4, .hero-eq-5 { font-size: 17px; }
   .search-btn kbd { display: none; }
 }
 

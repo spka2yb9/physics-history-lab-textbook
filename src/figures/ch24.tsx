@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Figure } from '../components/content'
+import { Compare, Figure } from '../components/content'
 import { Arrow, Box, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
 import { Choice, Range } from '../components/controls'
@@ -363,111 +363,83 @@ export function FigPacket() {
   )
 }
 
-/* ---------- 図24-6 すき間の幅と、電子の広がり（動） ---------- */
+/* ---------- 図24-6 すき間の幅と画面の点 ---------- */
 
-/** すき間を出たあとの曲がり方（-1〜1。中央ほど多い） */
-const SLIT_U = sample(2406, 60, (u) => Math.cos((Math.PI * u) / 2) ** 2)
-/** すき間の中のどこを通ったか（-1〜1） */
-const SLIT_S = sample(77, 60, () => 1)
-/** spread は、すき間を出たあとの広がりが画面の上でいちばん大きくなる幅（片側） */
-const LANES6 = [
-  { label: 'すき間が広い（位置の幅が大きい）', gap: 30, spread: 10 },
-  { label: 'すき間が狭い（位置の幅が小さい）', gap: 8, spread: 56 },
+const slitRows = [
+  { title: '広いすき間', result: '狭い範囲に当たる', center: 56, gap: 10, spread: 10 },
+  { title: '狭いすき間', result: '広い範囲に当たる', center: 142, gap: 4, spread: 24 },
 ]
+const slitPoints = [0, -0.85, 0.4, -0.24, 0.91, -0.55, 0.67, -0.09, 0.19]
 
 export function FigSlit() {
-  const sx = 40
-  const bx = 250
-  const scr = 610
-  const v = 330
-  const dt = 0.13
   return (
-    <Anim
+    <Figure
       n="24-6"
-      title="すき間を狭くして電子の位置をしぼると、電子はすき間を出たあと大きく広がる"
-      still={10.2}
-      period={11}
-      caption="模式図です（広がる角度は大きく描いています）。上下とも、左から同じ速さの電子を1個ずつ送っています。右の縦線は電子が当たる画面で、当たった所に点を残します。すき間が狭いほど、当たる範囲（右の両向きの矢印）が広がります。"
+      title="すき間が狭いほど、画面に当たる範囲は広い"
+      caption="電子を同じ速さで一個ずつ送る場合の模式図です。縦の灰色の線は電子が当たる画面です。青い点の広がりを上と下で比べてください。"
     >
-      {(t) => (
-        <Svg id="24-6" w={720} h={300} label="上の段は広いすき間、下の段は狭いすき間に電子を1個ずつ通す。広いすき間では電子は画面の狭い範囲に当たり、狭いすき間では広い範囲に散らばる。">
-          {LANES6.map((ln, li) => {
-            const cy = 80 + li * 148
-            const reach = ln.gap / 2 + ln.spread
-            return (
-              <g key={li}>
-                <T x={20} y={cy - 54} fs={12.5} bold>
-                  {ln.label}
-                </T>
-                <rect x={bx - 4} y={cy - 62} width={8} height={62 - ln.gap / 2} fill="var(--fig-line)" />
-                <rect x={bx - 4} y={cy + ln.gap / 2} width={8} height={62 - ln.gap / 2} fill="var(--fig-line)" />
-                <line x1={scr} y1={cy - 62} x2={scr} y2={cy + 62} stroke="var(--fig-line)" strokeWidth={2} />
-                <Arrow x1={650} y1={cy - reach} x2={650} y2={cy + reach} both />
-                <T x={662} y={cy} fs={12} tone="acc">
-                  広がり
-                </T>
-                {SLIT_U.map((u, i) => {
-                  const t0 = i * dt
-                  const yb = cy + ((SLIT_S[i] * ln.gap) / 2) * 0.8
-                  const ys = yb + u * ln.spread
-                  const t1 = t0 + (bx - sx) / v
-                  const t2 = t1 + (scr - bx) / v
-                  if (t < t0) return null
-                  if (t >= t2) return <circle key={i} cx={scr + 4 + (i % 5) * 3} cy={ys} r={2.2} fill="var(--fig-accent)" />
-                  if (t < t1) {
-                    const a = (t - t0) / (t1 - t0)
-                    return <circle key={i} cx={sx + (bx - sx) * a} cy={cy + (yb - cy) * a} r={3} fill="var(--fig-line)" />
-                  }
-                  const b = (t - t1) / (t2 - t1)
-                  return <circle key={i} cx={bx + (scr - bx) * b} cy={yb + (ys - yb) * b} r={3} fill="var(--fig-line)" />
-                })}
-              </g>
-            )
-          })}
-        </Svg>
-      )}
-    </Anim>
+      <Svg id="24-6" w={350} h={181} fit label="広いすき間を通った電子の点は画面の狭い範囲に集まり、狭いすき間を通った電子の点は広い範囲に散らばる。">
+        {slitRows.map(({ title, result, center, gap, spread }) => (
+          <g key={title}>
+            <T x={12} y={center - 36} fs={15} bold>{title}</T>
+            <T x={206} y={center - 36} fs={15} bold>{result}</T>
+            <path d={`M96 ${center - 23} V${center - gap} M96 ${center + gap} V${center + 23}`} fill="none" stroke="var(--fig-line)" strokeWidth={6} />
+            <Arrow x1={17} y1={center} x2={78} y2={center} />
+            <path d={`M103 ${center} L210 ${center - spread} M103 ${center} L210 ${center + spread}`} fill="none" stroke="var(--fig-accent)" strokeDasharray="4 4" />
+            <line x1={210} y1={center - 26} x2={210} y2={center + 26} stroke="var(--fig-line)" strokeWidth={2} />
+            {slitPoints.map((position, i) => (
+              <circle key={i} cx={219 + (i % 3) * 7} cy={center + position * spread} r={2.5} fill="var(--fig-accent)" />
+            ))}
+            <Arrow x1={251} y1={center - spread} x2={251} y2={center + spread} both />
+          </g>
+        ))}
+        <line x1={12} y1={87} x2={338} y2={87} stroke="var(--fig-muted)" strokeDasharray="3 5" />
+      </Svg>
+    </Figure>
   )
 }
 
 /* ---------- 図24-7 波と粒の2つの見え方（切り替え） ---------- */
 
 export function FigTwoViews() {
-  const [mode, setMode] = useState<'none' | 'check'>('none')
-  const check = mode === 'check'
+  const [mode, setMode] = useState<'none' | 'partial' | 'check'>('none')
+  const visibility = { none: 1, partial: 0.5, check: 0 }[mode]
+  const result = { none: 'はっきりした縞', partial: '薄い縞', check: 'なだらかな分布' }[mode]
   const cy = 140
   const s1 = 112
   const s2 = 168
   const bx = 230
   const scr = 450
-  const I = (y: number) => {
-    if (check) return 0.55 * (Math.exp(-(((y - s1 + 6) / 62) ** 2)) + Math.exp(-(((y - s2 - 6) / 62) ** 2)))
-    return Math.exp(-(((y - cy) / 85) ** 2)) * Math.cos((Math.PI * (y - cy)) / 26) ** 2
+  const intensity = (y: number) => {
+    const envelope = Math.exp(-(((y - cy) / 85) ** 2))
+    const fringes = Math.cos((2 * Math.PI * (y - cy)) / 26)
+    return envelope * (1 + visibility * fringes) / 2
   }
   let curve = ''
   const stripes: { y: number; v: number }[] = []
   for (let y = 22; y <= 258; y += 2) {
-    curve += `${y === 22 ? 'M' : 'L'}${(scr + 26 + 100 * I(y)).toFixed(1)},${y}`
-    stripes.push({ y, v: I(y) })
+    curve += `${y === 22 ? 'M' : 'L'}${(scr + 26 + 100 * intensity(y)).toFixed(1)},${y}`
+    stripes.push({ y, v: intensity(y) })
   }
   return (
     <Figure
       n="24-7"
-      title="通ったすき間を調べなければ縞ができ、調べると縞が消える"
+      title="通ったすき間を見分けられるほど、干渉の縞は薄くなる"
       controls={
         <Choice
-          label="どちらのすき間を通ったかを"
+          label="通ったすき間の見分けやすさ"
           options={[
-            { value: 'none', label: '調べない' },
-            { value: 'check', label: '調べる' },
+            { value: 'none', label: '見分けられない' },
+            { value: 'partial', label: '部分的に分かる' },
+            { value: 'check', label: '完全に分かる' },
           ]}
           value={mode}
           onChange={setMode}
         />
       }
-      caption="模式図です。中央の画面の濃い所ほど電子が多く当たり、右の線はその数の分布です。「調べない」では2つのすき間を通った波が重なって縞ができます（波としての見え方）。「調べる」では電子はどちらか一方を通ったことになり、縞は消えます（粒としての見え方）。"
+      caption="模式図です。中央の濃い所ほど電子が多く当たり、右の線はその分布を表します。「部分的に分かる」を選び、縞の濃い所と薄い所の差が縮む様子を見てください。道を完全に見分けられると縞が消えます。図の濃淡は関係を示す例です。"
     >
-      <Svg id="24-7" w={730} h={290} label={check ? 'すき間の後ろに、電子がどちらを通ったかを記録する装置を置くと、画面の縞は消え、なだらかな分布になる。' : '2つのすき間を通った電子の波が重なり、画面に明るい所と暗い所の縞ができる。'}>
+      <Svg id="24-7" w={730} h={290} label={`検出画面には${result}が現れる。すき間を見分けられるほど、電子が多く当たる場所と当たりにくい場所の差が小さくなる。`}>
         <Ball x={40} y={cy} r={6} />
         <T x={40} y={cy + 24} anchor="middle" fs={12}>
           電子
@@ -475,11 +447,11 @@ export function FigTwoViews() {
         <rect x={bx - 4} y={20} width={8} height={s1 - 6 - 20} fill="var(--fig-line)" />
         <rect x={bx - 4} y={s1 + 6} width={8} height={s2 - s1 - 12} fill="var(--fig-line)" />
         <rect x={bx - 4} y={s2 + 6} width={8} height={260 - s2 - 6} fill="var(--fig-line)" />
-        {!check &&
+        {visibility > 0 &&
           [s1, s2].map((sy) =>
-            [30, 55, 80, 105, 130].map((r) => <path key={`${sy}-${r}`} d={arc(bx, sy, r, -0.6, 0.6)} fill="none" stroke="var(--fig-accent)" strokeWidth={1.5} opacity={0.75} />),
+            [30, 55, 80, 105, 130].map((r) => <path key={`${sy}-${r}`} d={arc(bx, sy, r, -0.6, 0.6)} fill="none" stroke="var(--fig-accent)" strokeWidth={1.5} opacity={0.75 * visibility} />),
           )}
-        {check && (
+        {mode !== 'none' && (
           <>
             <Box x={bx + 14} y={s1 - 12} w={60} h={24} lines="記録" fs={12} fill="box2" />
             <Box x={bx + 14} y={s2 - 12} w={60} h={24} lines="記録" fs={12} fill="box2" />
@@ -494,13 +466,10 @@ export function FigTwoViews() {
           画面
         </T>
         <T x={600} y={120} fs={13} bold tone="acc">
-          {check ? '縞が消える' : '縞ができる'}
-        </T>
-        <T x={600} y={142} fs={12}>
-          {check ? '（粒としての見え方）' : '（波としての見え方）'}
+          {result}
         </T>
         <T x={bx} y={280} anchor="middle" fs={12} tone="muted">
-          {check ? 'どちらか一方を通ったことが記録される' : '2つのすき間を通った波が重なる'}
+          {mode === 'none' ? 'どちらの道にも印を付けない' : 'すき間ごとに異なる印を付ける'}
         </T>
       </Svg>
     </Figure>
@@ -544,14 +513,14 @@ export function FigBiprism() {
           糸の太さは1000分の1mm以下。電子源から検出器までは約1.5m。
         </T>
         <T x={20} y={248} fs={12}>
-          電子は1秒に約1000個で、装置の中にはほとんどいつも1個しかない。
+          検出は1秒に約1000個。装置内に電子が2個同時にいる可能性はごく小さい。
         </T>
       </Svg>
     </Figure>
   )
 }
 
-/* ---------- 図24-9 電子が1個ずつ当たり、縞が浮かび上がる（動） ---------- */
+/* ---------- 図24-9 電子が1個ずつ当たり、縞が浮かび上がる ---------- */
 
 const BUILD_N = 500
 const BUILD = (() => {
@@ -559,77 +528,32 @@ const BUILD = (() => {
   const r = rng(4242)
   return xs.map((u) => ({ x: 240 + u * 200, y: 34 + r() * 148 }))
 })()
-/** 棒グラフの区切り。棒の中心を縞の明るい所と暗い所に合わせる（幅 20、縞の間隔 40） */
-const BINS = 21
-const BIN_W = 20
+const buildupStages = [
+  { count: 1, note: '電子が一個届くと、画面に一点が残る。' },
+  { count: 50, note: '何度くり返しても、一点ずつ現れる。' },
+  { count: BUILD_N, note: '点が集まる場所と、少ない場所が縞になる。' },
+]
 
 export function FigBuildup() {
-  const sx = 40
-  const sw = 400
-  const hb = 272
-  const pdf = (x: number) => Math.cos((Math.PI * (x - 240)) / 40) ** 2 * Math.exp(-(((x - 240) / 150) ** 2))
-  let total = 0
-  for (let x = sx; x < sx + sw; x += 1) total += pdf(x)
-  // 明るい所の中心の棒に入る数の見込み（棒の中の平均は最大の約0.82倍）に、ゆらぎの分の余裕を持たせる
-  const expect = (BUILD_N * BIN_W * 0.82) / total
-  const scale = 62 / (expect * 1.25)
-  let curve = ''
-  for (let x = sx; x <= sx + sw; x += 2) curve += `${x === sx ? 'M' : 'L'}${x},${(hb - expect * pdf(x) * scale).toFixed(1)}`
   return (
-    <Anim
+    <Figure
       n="24-9"
-      title="電子が1個ずつ当たり、たくさん集まると縞模様が浮かび上がる"
-      still={15}
-      period={17}
-      caption="外村らの実験をもとにした模式図です。実験では約7万個の電子で縞がはっきり見えましたが、ここでは点を500個に減らしています。下の棒は画面の場所ごとに数えた電子の数、点線は波から計算した確率の形です。"
+      title="電子を一個ずつ送ると、点が少しずつ縞になる"
+      caption="外村彰らの1989年の実験をもとにした模式図です。実験では約7万個で縞がはっきり見えました。ここでは見比べやすいよう500個で描いています。"
     >
-      {(t) => {
-        const n = Math.min(BUILD_N, Math.floor(BUILD_N * Math.min(1, t / 14) ** 2))
-        const counts = Array<number>(BINS).fill(0)
-        for (let i = 0; i < n; i++) counts[Math.min(BINS - 1, Math.round((BUILD[i].x - sx) / BIN_W))]++
-        const stage = n < 40 ? 'ばらばらに当たっているように見える' : n < 250 ? '縞がうっすら見え始める' : '縞がはっきり見える'
-        return (
-          <Svg id="24-9" w={720} h={290} label="検出器の画面に電子が1個ずつ点として当たる。はじめはばらばらに見えるが、数が増えると縦の縞模様が現れる。下のグラフでは、場所ごとの数が、波から計算した確率の形に近づいていく。">
-            <T x={sx} y={16} fs={12} tone="muted">
-              検出器の画面
-            </T>
-            <rect x={sx} y={28} width={sw} height={160} fill="var(--fig-box)" stroke="var(--fig-line)" />
-            {BUILD.slice(0, n).map((p, i) => (
-              <circle key={i} cx={p.x} cy={p.y} r={1.8} fill="var(--fig-accent)" />
+      <Compare panels={buildupStages.map(({ count, note }) => ({
+        label: `${count}個の電子`,
+        note,
+        children: (
+          <Svg id={`24-9-${count}`} w={260} h={108} fit label={note}>
+            <rect x={5} y={5} width={250} height={98} rx={6} fill="var(--fig-box)" stroke="var(--fig-line)" />
+            {BUILD.slice(0, count).map(({ x, y }, i) => (
+              <circle key={i} cx={130 + (x - 240) * 0.6} cy={10 + (y - 34) * 0.6} r={count === 1 ? 3.5 : 1.25} fill="var(--fig-accent)" />
             ))}
-            {counts.map((c, i) => {
-              if (c === 0) return null
-              const x0 = Math.max(sx, sx + i * BIN_W - BIN_W / 2 + 2)
-              const x1 = Math.min(sx + sw, sx + i * BIN_W + BIN_W / 2 - 2)
-              return <rect key={i} x={x0} y={hb - c * scale} width={x1 - x0} height={c * scale} fill="var(--fig-box3)" stroke="var(--fig-accent)" />
-            })}
-            <line x1={sx} y1={hb} x2={sx + sw} y2={hb} stroke="var(--fig-line)" />
-            <path d={curve} fill="none" stroke="var(--fig-line)" strokeDasharray="3 3" />
-            <T x={470} y={44} fs={12.5}>
-              電子の数（図の点）
-            </T>
-            <T x={470} y={70} fs={18} bold tone="acc">
-              {`${n}個`}
-            </T>
-            <T x={470} y={98} fs={12.5}>
-              {stage}
-            </T>
-            <T x={470} y={140} fs={12} tone="muted">
-              1個ずつ：どこに当たるかは予言できない
-            </T>
-            <T x={470} y={160} fs={12} tone="muted">
-              たくさん：波から計算した確率のとおり
-            </T>
-            <T x={470} y={226} fs={12} tone="muted">
-              棒：場所ごとに数えた数
-            </T>
-            <T x={470} y={246} fs={12} tone="muted">
-              点線：波から計算した確率の形
-            </T>
           </Svg>
-        )
-      }}
-    </Anim>
+        ),
+      }))} />
+    </Figure>
   )
 }
 

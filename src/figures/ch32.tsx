@@ -282,7 +282,7 @@ export function FigCollision() {
           onChange={setMode}
         />
       }
-      caption="検出器を横から見た模式図で、大きさの比は実際と違います。光子はカロリメーターで止まり、エネルギーを残します（黄色の印）。ミューオン4個になる場合は、途中でZボソン2個を経ます。ミューオンはほかの層を通り抜け、いちばん外側の検出器に跡を残します（青の印）。"
+      caption="検出器を横から見た模式図で、大きさの比は実際と違います。光子はカロリメーターで止まり、エネルギーを残します（黄色の印）。ミューオン4個になる場合は、二つのZの寄与を経ます。一方のZは、単独で検出されるZの質量に相当するエネルギーを持たない仮想のZです。ミューオンはほかの層を通り抜け、いちばん外側の検出器に跡を残します（青の印）。"
     >
       {(t) => {
         const p = clamp01(t / 1)
@@ -363,80 +363,24 @@ export function FigCollision() {
   )
 }
 
-/* ---------- 図32-5 データを集めると山が見えてくる（スライダー） ---------- */
-
-const BIN0 = 100
-const BW = 2.5
-const NBIN = 28
-const PEAK = 133.5
-
-/** データの量 k 倍のときの、各区間の予想（背景）と数（作り物の乱数入り） */
-function bumpData(k: number) {
-  const r = rng(3205 + k)
-  const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-5, r()))) * Math.cos(2 * Math.PI * r())
-  return Array.from({ length: NBIN }, (_, i) => {
-    const x = BIN0 + BW * (i + 0.5)
-    const b = k * 10 * Math.exp(-(x - PEAK) / 35)
-    const sig = k * 9 * BW * Math.exp(-((x - PEAK) ** 2) / (2 * 1.8 * 1.8)) / (1.8 * Math.sqrt(2 * Math.PI))
-    const mu = b + sig
-    return { x, b, n: Math.max(0, Math.round(mu + Math.sqrt(mu) * gauss())) }
-  })
-}
+/* ---------- 図32-5 別の反応だけでは説明できない山 ---------- */
 
 export function FigBump() {
-  const [v, setV] = useState(4)
-  const k = 2 ** v
-  const data = bumpData(k)
-  const X = (m: number) => 100 + (m - BIN0) * 7.6
-  const ymax = 1.25 * k * 10 * Math.exp(-(BIN0 - PEAK) / 35)
-  const Y = (n: number) => 250 - (n / ymax) * 200
-  const curve = Array.from({ length: 71 }, (_, i) => {
-    const m = BIN0 + i
-    return `${i ? 'L' : 'M'}${X(m).toFixed(1)},${Y(k * 10 * Math.exp(-(m - PEAK) / 35)).toFixed(1)}`
-  }).join(' ')
+  const bars = [67, 62, 63, 60, 59, 55, 62, 91, 115, 85, 51, 45, 47, 43, 39]
   return (
-    <Figure
-      n="32-5"
-      title="データを集めるほど、ヒッグス粒子の質量の所に山が見えてくる"
-      controls={<Range label="集めたデータの量" min={0} max={4} value={v} onChange={setV} format={(x) => `${2 ** x}倍`} />}
-      caption="模式図です。実際のデータではなく、考え方を示すために作った数を使っています。棒は、2個の光子から計算した元の粒子の質量ごとの数です。点線はヒッグス粒子がない場合の予想です。最初は16倍の量を表示しています。「集めたデータの量」を減らすと、陽子の約133倍の所の山は揺らぎに埋もれて見分けにくくなります。縦の目盛りはデータの量に合わせて変えています。"
-    >
-      <Svg id="32-5" w={720} h={300} label="2個の光子から計算した質量ごとの数の棒グラフ。データが少ないと揺らぎに埋もれて山が分からないが、データを増やすと、陽子の約133倍の所に山がはっきり現れる。">
-        <line x1={96} y1={250} x2={640} y2={250} stroke="var(--fig-line)" />
-        <line x1={96} y1={40} x2={96} y2={250} stroke="var(--fig-line)" />
-        <T x={102} y={30} fs={12} bold>
-          数
-        </T>
-        {data.map((d) => (
-          <rect key={d.x} x={X(d.x - BW / 2) + 1} y={Y(d.n)} width={BW * 7.6 - 2} height={250 - Y(d.n)} fill="var(--fig-box3)" stroke="var(--fig-line)" strokeWidth={0.8} />
+    <Figure n="32-5" title="ヒッグス粒子に対応する場所だけ、記録が増えた" caption="模式図です。棒は二つの光から計算した質量ごとの記録の数です。点線は、別の反応だけで予想する数を示します。">
+      <Svg id="32-5" fit w={400} h={225} label="質量ごとの記録数。陽子の約133倍の場所でだけ、予想を表すなだらかな点線より棒が高い。">
+        <T x={42} y={25} fs={14}>記録の数</T>
+        <Arrow x1={43} y1={173} x2={371} y2={173} />
+        <Arrow x1={43} y1={173} x2={43} y2={39} />
+        {bars.map((height, i) => (
+          <rect key={i} x={53 + i * 20} y={173 - height} width={16} height={height}
+            fill={i >= 7 && i <= 9 ? 'var(--fig-box3)' : 'var(--fig-box)'} stroke="var(--fig-line)" />
         ))}
-        <path d={curve} fill="none" stroke="var(--fig-muted)" strokeWidth={2} strokeDasharray="6 4" />
-        {[100, 110, 120, 130, 140, 150, 160, 170].map((m) => (
-          <g key={m}>
-            <line x1={X(m)} y1={250} x2={X(m)} y2={256} stroke="var(--fig-line)" />
-            <T x={X(m)} y={268} fs={11.5} anchor="middle">
-              {`${m}倍`}
-            </T>
-          </g>
-        ))}
-        <T x={640} y={288} fs={12} anchor="end">
-          2個の光子から計算した元の粒子の質量（陽子の何倍か）
-        </T>
-        <T x={480} y={50} fs={12.5}>
-          {`データの量：${k}倍`}
-        </T>
-        <line x1={480} y1={70} x2={500} y2={70} stroke="var(--fig-muted)" strokeWidth={2} strokeDasharray="6 4" />
-        <T x={506} y={70} fs={11.5} tone="muted">
-          ヒッグス粒子がない場合の予想
-        </T>
-        {k >= 4 && (
-          <>
-            <Arrow x1={X(PEAK) + 60} y1={112} x2={X(PEAK) + 10} y2={Y(data[13].n) - 6} accent />
-            <T x={X(PEAK) + 64} y={108} fs={12} tone="acc">
-              陽子の約133倍の所の山
-            </T>
-          </>
-        )}
+        <path d="M48 105 Q177 121 349 135" fill="none" stroke="var(--fig-line)" strokeWidth={2} strokeDasharray="5 4" />
+        <T x={227} y={31} fs={14} tone="acc">陽子の約133倍</T>
+        <Arrow x1={228} y1={37} x2={217} y2={54} accent />
+        <T x={352} y={200} anchor="end" fs={14}>元の粒子の質量</T>
       </Svg>
     </Figure>
   )
@@ -725,35 +669,39 @@ const SK = { x: EC.x, y: EC.y - ER + 6 }
 
 export function FigUpDown() {
   const [mass, setMass] = useState<'yes' | 'no'>('yes')
+  const [energy, setEnergy] = useState(10)
   const TB = 4 // 地球の反対側から来るものが届くまでの時間（図の上）
   const startA = { x: EC.x, y: EC.y - AR }
   const angB = (110 * Math.PI) / 180
   const startB = { x: EC.x + AR * Math.cos(angB), y: EC.y + AR * Math.sin(angB) }
-  /** 飛んだ距離 km のときにタウ型として見つかる確率（模式図：1万2000km で2.25回入れ替わる） */
-  const pTau = (km: number) => (mass === 'yes' ? Math.sin((Math.PI * 2.25 * km) / 12000) ** 2 : 0)
+  // 真空中の2種類・最大混合の近似。質量の二乗の差を 0.0025 eV²、距離を km、エネルギーを GeV で表す。
+  const pTau = (distance: number) => (mass === 'yes' ? Math.sin(1.27 * 0.0025 * distance / energy) ** 2 : 0)
   return (
     <Anim
       n="32-9"
-      title="地球を突き抜けて長く飛んだミュー型ニュートリノは、途中でタウ型に変わる"
+      title="飛ぶ距離とエネルギーで、見つかりやすい型が変わる"
       still={5}
       period={6.5}
       controls={
-        <Choice
-          label="ニュートリノの質量"
-          options={[
-            { value: 'yes', label: 'あり' },
-            { value: 'no', label: 'なし' },
-          ]}
-          value={mass}
-          onChange={setMass}
-        />
+        <>
+          <Choice
+            label="成分どうしの質量の差"
+            options={[
+              { value: 'yes', label: '質量の差あり' },
+              { value: 'no', label: '質量の差なし' },
+            ]}
+            value={mass}
+            onChange={setMass}
+          />
+          <Range label="ニュートリノのエネルギー" min={2} max={14} step={2} value={energy} onChange={setEnergy} format={(v) => `${v} GeV`} />
+        </>
       }
-      caption="模式図です。宇宙線が大気にぶつかってできたミュー型のニュートリノが、真上（数十km）と地球の反対側（約1万3000km）からスーパーカミオカンデに届きます。丸の色と右の帯は、そのニュートリノがミュー型（緑）とタウ型（橙）のどちらとして見つかりやすいかを表します。入れ替わる回数は実際より少なく描いています。実際のニュートリノはエネルギーがさまざまなので、地球の反対側から来たものは平均して約半分がミュー型のまま届きます。「なし」にすると、種類は変わりません。"
+      caption="ミュー型とタウ型だけを使う近似です。右の帯は、各時点で検出されたと仮定した場合に、どの型が何%見つかるかを示します。地球の反対側から来た粒子で、エネルギーを変えたときの到着時の値を比べてください。GeVはエネルギーの単位で、1 GeVは10億電子ボルトです。"
     >
       {(t) => {
         const sA = clamp01(t / 0.4)
         const sB = clamp01(t / TB)
-        const kmB = 12000 * sB
+        const kmB = 13000 * sB
         const kmA = 20 * sA
         const posA = { x: startA.x + (SK.x - startA.x) * sA, y: startA.y + (SK.y - startA.y) * sA }
         const posB = { x: startB.x + (SK.x - startB.x) * sB, y: startB.y + (SK.y - startB.y) * sB }
@@ -769,7 +717,7 @@ export function FigUpDown() {
           </g>
         )
         return (
-          <Svg id="32-9" w={720} h={340} label="真上の大気でできたミュー型ニュートリノは数十km飛んでそのまま届くが、地球の反対側でできたものは地球を突き抜ける間にタウ型と入れ替わり、ミュー型として届く数が約半分になる。質量がなければ種類は変わらない。">
+          <Svg id="32-9" w={720} h={340} label={`真上と地球の反対側から来るニュートリノの図。${energy} GeVで、地球の反対側から来た粒子がミュー型として見つかる確率は${Math.round((1 - rows[1].p) * 100)}%。`}>
             <circle cx={EC.x} cy={EC.y} r={AR} fill="none" stroke="var(--fig-muted)" strokeDasharray="4 4" />
             <circle cx={EC.x} cy={EC.y} r={ER} fill="var(--fig-box4)" stroke="var(--fig-line)" />
             <T x={EC.x} y={EC.y + 40} fs={13} anchor="middle" bold>
@@ -818,34 +766,15 @@ export function FigUpDown() {
             <T x={490} y={220} fs={11.5}>
               タウ型
             </T>
-            {arrived ? (
-              mass === 'yes' ? (
-                <>
-                  <T x={380} y={256} fs={12.5} bold>
-                    届いたミュー型の数
-                  </T>
-                  <T x={380} y={276} fs={12}>
-                    真上から：予想どおり
-                  </T>
-                  <T x={380} y={296} fs={12} tone="acc">
-                    地球の反対側から：予想の約半分
-                  </T>
-                </>
-              ) : (
-                <>
-                  <T x={380} y={256} fs={12.5} bold>
-                    届いたミュー型の数
-                  </T>
-                  <T x={380} y={276} fs={12}>
-                    どちらも予想どおり（種類は変わらない）
-                  </T>
-                </>
-              )
-            ) : (
-              <T x={380} y={256} fs={12} tone="muted">
-                地球の中を飛んでいる途中
-              </T>
-            )}
+            <T x={380} y={256} fs={12.5} bold>
+              {arrived ? '到着したときの確率' : '飛行中の確率'}
+            </T>
+            <T x={380} y={278} fs={12} tone="muted">
+              {mass === 'yes' ? `${energy} GeVだけを選んだ模型の値` : '成分に質量差がない場合、振動は起きない'}
+            </T>
+            <T x={380} y={298} fs={12} tone="muted">
+              実験では幅広いエネルギーの粒子を数える
+            </T>
           </Svg>
         )
       }}

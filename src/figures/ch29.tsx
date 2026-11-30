@@ -318,7 +318,7 @@ export function FigPair() {
       title="γ線から電子と陽電子が生まれ、電子と陽電子は出会うと2本のγ線になる"
       still={3.6}
       period={7}
-      caption="模式図です。左は磁場（紙面の奥へ向かう向き）の中で生まれた電子と陽電子で、電気が反対なので逆向きに曲がります。右の2本のγ線は反対向きに飛び、病院の PET 検査はこの2本を測ります。"
+      caption="模式図です。左は磁場（紙面の奥へ向かう向き）の中で生まれた電子と陽電子で、電気が反対なので逆向きに曲がります。左の灰色の点は反動の一部を受け持つ原子核です。右は電子と陽電子がほぼ止まった状態から2本のγ線になる例で、病院のPET検査もこのような2本のγ線を測ります。"
     >
       {(t) => {
         const a = clamp01(t / 1.4)
@@ -416,24 +416,19 @@ export function FigPair() {
 
 /* ---------- 図29-4 場の揺れが粒子として検出される（動・切り替え） ---------- */
 
-const NPT = 72
-const FX = (i: number) => 30 + i * 9
-const NOISE = (() => {
-  const r = rng(2929)
-  return Array.from({ length: NPT }, () => ({ w: 3 + r() * 5, p: r() * 6.28, w2: 5 + r() * 6, p2: r() * 6.28 }))
-})()
-const DET = 520
+const DETECTOR_X = 505
+const FIELD_BASELINE = 150
+const PACKET_SPEED = 100
 
 export function FigFieldRipple() {
   const [mode, setMode] = useState<'one' | 'two' | 'none'>('one')
-  const speed = 80
-  const sigma = 50
+  const starts = mode === 'none' ? [] : mode === 'one' ? [-35] : [-35, -295]
   return (
     <Anim
       n="29-4"
-      title="場の揺れが通る所で、粒子1個が検出される"
-      still={7.25}
-      period={10.5}
+      title="広がった状態から、電子は一つずつ検出される"
+      still={8.4}
+      period={10}
       controls={
         <Choice
           label="場の状態"
@@ -446,60 +441,33 @@ export function FigFieldRipple() {
           onChange={setMode}
         />
       }
-      caption="模式図です。点の高さは空間の各点での場の値を表し、ひもの揺れそのものではありません。揺れが広がっている範囲のどこで粒子が見つかるかは確率で決まります（第24章）。この図では検出器の所で見つかる場合を描いています。"
+      caption="模式図です。青い山が高い所ほど、電子を見つけやすくなります。「最初から」で山の移動を追い、検出器の記録と見比べてください。図では検出器が山の近くで電子を一つ見つけた例を示しています。実際にどこで見つかるかは量子力学の確率で決まります。"
     >
       {(t) => {
-        const centers = mode === 'one' ? [-60 + speed * t] : mode === 'two' ? [-60 + speed * t, -360 + speed * t] : []
-        const val = (x: number, i: number) => {
-          const n = NOISE[i]
-          let v = 2.2 * Math.sin(n.w * t + n.p) + 1.5 * Math.sin(n.w2 * t + n.p2)
-          for (const c of centers) {
-            const u = (x - c) / sigma
-            v += 36 * Math.exp(-u * u) * Math.sin((2 * Math.PI * (x - c)) / 44 - 9 * t)
-          }
-          return v
-        }
-        const hit = centers.some((c) => Math.abs(c - DET) < sigma * 0.5)
-        const count = mode === 'one' ? '電子1個分' : mode === 'two' ? '電子2個分' : '0個分（真空）'
+        const centers = starts.map((x) => x + PACKET_SPEED * t)
+        const hits = centers.filter((x) => x >= DETECTOR_X).length
+        const active = centers.filter((x) => x < DETECTOR_X)
+        const flash = centers.some((x) => x >= DETECTOR_X && x <= DETECTOR_X + 40)
         return (
-          <Svg id="29-4" w={720} h={260} label="横一列の点が空間の各点の場の値を表す。揺れのかたまりが右へ進み、検出器の所を通ると電子1個が検出される。粒子がない真空でも、場の値は小さく揺らいでいる。">
-            <T x={30} y={20} fs={12.5} bold>
-              電子の場（空間の各点での値）
-            </T>
-            <T x={690} y={20} fs={12.5} anchor="end" tone="acc">
-              {`場の揺れ：${count}`}
-            </T>
-            <line x1={24} y1={115} x2={672} y2={115} stroke="var(--fig-muted)" strokeDasharray="4 4" />
-            {Array.from({ length: NPT }, (_, i) => {
-              const x = FX(i)
-              const y = 115 - val(x, i)
-              return (
-                <g key={i}>
-                  <line x1={x} y1={115} x2={x} y2={y} stroke="var(--fig-muted)" strokeWidth={1} />
-                  <circle cx={x} cy={y} r={2.6} fill="var(--fig-line)" />
-                </g>
-              )
+          <Svg id="29-4" w={720} h={265} label={`電子が見つかりやすい場所を山で示す模式図。検出した電子の累計は${hits}個。`}>
+            <T x={40} y={28} bold>電子の見つかりやすさ</T>
+            <T x={690} y={28} anchor="end" tone="acc">{`最初の電子の数：${starts.length}個`}</T>
+            <line x1={40} y1={FIELD_BASELINE} x2={680} y2={FIELD_BASELINE} stroke="var(--fig-muted)" />
+            <Arrow x1={40} y1={FIELD_BASELINE} x2={40} y2={56} />
+            <T x={680} y={172} anchor="end" fs={12}>空間の位置</T>
+            {active.map((center, i) => {
+              const points = Array.from({ length: 81 }, (_, j): [number, number] => {
+                const x = 40 + j * 8
+                const d = (x - center) / 55
+                return [x, FIELD_BASELINE - 75 * Math.exp(-(d * d))]
+              })
+              const outline = `${poly(points)} L680,${FIELD_BASELINE} H40 Z`
+              return <path key={i} d={outline} fill="var(--fig-box3)" stroke="var(--fig-accent)" strokeWidth={2} />
             })}
-            <rect x={DET - 24} y={180} width={48} height={30} rx={4} fill={hit ? 'var(--fig-accent)' : 'var(--fig-box)'} stroke="var(--fig-line)" />
-            <line x1={DET} y1={168} x2={DET} y2={180} stroke="var(--fig-line)" />
-            <T x={DET} y={226} fs={12} anchor="middle">
-              検出器
-            </T>
-            {hit && (
-              <T x={DET + 34} y={195} fs={12.5} tone="acc">
-                ここで電子1個を検出
-              </T>
-            )}
-            {mode === 'none' && (
-              <T x={30} y={195} fs={12.5}>
-                小さな揺らぎはあるが、粒子は検出されない
-              </T>
-            )}
-            {mode !== 'none' && (
-              <T x={30} y={195} fs={12.5}>
-                揺れのかたまりが右へ進む
-              </T>
-            )}
+            <line x1={DETECTOR_X} y1={63} x2={DETECTOR_X} y2={197} stroke="var(--fig-line)" strokeWidth={1.5} strokeDasharray="4 4" />
+            <rect x={DETECTOR_X - 82} y={199} width={164} height={35} rx={5} fill={flash ? 'var(--fig-box4)' : 'var(--fig-box)'} stroke="var(--fig-line)" />
+            <T x={DETECTOR_X} y={216} anchor="middle" fs={13}>{`検出器の記録：${hits}個`}</T>
+            <T x={40} y={215} fs={12.5}>{mode === 'none' ? '電子の検出はない' : '検出1回につき電子1個を記録'}</T>
           </Svg>
         )
       }}

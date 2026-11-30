@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Figure } from '../components/content'
+import { Compare, Figure } from '../components/content'
 import { Arrow, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
 import { Choice, Range } from '../components/controls'
@@ -535,101 +535,44 @@ export function FigRotation() {
   )
 }
 
-/* ---------- 図8-7 鉄の輪の実験（動） ---------- */
+/* ---------- 図8-7 鉄の輪の実験 ---------- */
 
-const RING_ON = 1.5
-const RING_OFF = 5
-const ringA = (t: number) => (t >= RING_ON && t < RING_OFF ? 1 : 0)
-const ringB = (t: number) => (t >= RING_ON ? Math.exp(-(t - RING_ON) / 0.22) : 0) - (t >= RING_OFF ? Math.exp(-(t - RING_OFF) / 0.22) : 0)
+const RING_STATES = [
+  { label: 'スイッチを入れた瞬間', angle: 45, note: '針が右へ振れる' },
+  { label: '入れたまま', angle: 0, note: '針は中央に戻る' },
+  { label: 'スイッチを切った瞬間', angle: -45, note: '針が左へ振れる' },
+]
 
 export function FigRing() {
-  const cx = 300
-  const cy = 118
-  const R = 72
-  const turns = (a0: number, a1: number) =>
-    Array.from({ length: 9 }, (_, i) => {
-      const a = (a0 + ((a1 - a0) * i) / 8) * DEG
-      return <line key={i} x1={cx + (R - 12) * Math.cos(a)} y1={cy + (R - 12) * Math.sin(a)} x2={cx + (R + 12) * Math.cos(a)} y2={cy + (R + 12) * Math.sin(a)} stroke="var(--fig-line)" strokeWidth={2.2} />
-    })
-  const pa = (a: number) => [cx + (R + 12) * Math.cos(a * DEG), cy + (R + 12) * Math.sin(a * DEG)] as const
-  const [a1x, a1y] = pa(212)
-  const [a2x, a2y] = pa(148)
-  const [b1x, b1y] = pa(-32)
-  const [b2x, b2y] = pa(32)
-  const gx0 = 130
-  const gx1 = 680
-  const gt = (t: number) => gx0 + (t / 8) * (gx1 - gx0)
   return (
-    <Anim
+    <Figure
       n="8-7"
-      title="コイルBに電流が流れるのは、コイルAの電流を入れた瞬間と切った瞬間だけ"
-      still={1.7}
-      period={8}
-      caption="1831年8月29日のファラデーの実験の模式図です。鉄の輪の左にコイルA、右にコイルBが巻いてあり、2つのコイルは導線でつながっていません。下のグラフはそれぞれのコイルを流れる電流の変化で、縦の線が今の時刻です。"
+      title="電流を入れた瞬間と切った瞬間の針の振れ"
+      caption="1831年8月29日の実験の模式図です。鉄の輪に巻いた二つの導線は電気の通り道としてはつながっていません。針がどちらへ振れるかは導線のつなぎ方によります。"
     >
-      {(t) => {
-        const on = ringA(t) > 0
-        const status =
-          t < RING_ON ? 'スイッチを入れる前' : t < RING_ON + 0.8 ? '入れた瞬間：Bに電流が流れる' : t < RING_OFF ? '入れたまま：Bには流れない' : t < RING_OFF + 0.8 ? '切った瞬間：Bに逆向きの電流' : '切ったまま：Bには流れない'
-        return (
-          <Svg id="8-7" w={720} h={370} label="鉄の輪に巻いた2つのコイル。コイルAの電流を入れた瞬間と切った瞬間だけ、コイルBにつないだ検流計の針が振れる。切ったときは逆向きに振れる。電流を流し続けている間は振れない。">
-            {/* 鉄の輪 */}
-            <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--fig-line)" strokeWidth={18} />
-            <circle cx={cx} cy={cy} r={R} fill="none" stroke="var(--fig-box)" strokeWidth={15} />
-            {turns(148, 212)}
-            {turns(-32, 32)}
-            <T x={cx} y={cy} anchor="middle" fs={12} tone="muted">
-              鉄の輪
-            </T>
-            <T x={cx - 96} y={cy - 92} anchor="middle" fs={12.5} bold>
-              コイルA
-            </T>
-            <T x={cx + 96} y={cy - 92} anchor="middle" fs={12.5} bold>
-              コイルB
-            </T>
-            {/* コイルA側：電池とスイッチ */}
-            <Battery x={52} y={104} plus="top" />
-            <polyline points={`80,96 80,46 112,46`} fill="none" stroke="var(--fig-line)" strokeWidth={1.5} />
-            <circle cx={114} cy={46} r={3} fill="var(--fig-line)" />
-            <line x1={114} y1={46} x2={on ? 150 : 145} y2={on ? 46 : 26} stroke="var(--fig-line)" strokeWidth={2.5} strokeLinecap="round" />
-            <circle cx={152} cy={46} r={3} fill="var(--fig-line)" />
-            <polyline points={`152,46 ${a1x},46 ${a1x},${a1y}`} fill="none" stroke="var(--fig-line)" strokeWidth={1.5} />
-            <polyline points={`80,140 80,186 ${a2x},186 ${a2x},${a2y}`} fill="none" stroke="var(--fig-line)" strokeWidth={1.5} />
-            <T x={132} y={16} anchor="middle" fs={12}>
-              {on ? 'スイッチ：入' : 'スイッチ：切'}
-            </T>
-            {/* コイルB側：検流計 */}
-            <polyline points={`${b1x},${b1y} ${b1x},46 470,46 470,92`} fill="none" stroke="var(--fig-line)" strokeWidth={1.5} />
-            <polyline points={`${b2x},${b2y} ${b2x},190 560,190 560,154`} fill="none" stroke="var(--fig-line)" strokeWidth={1.5} />
-            <Galv x={515} y={122} r={34} deg={55 * ringB(t)} />
-            <T x={590} y={66} fs={12.5} tone="acc">
-              {status.split('：')[0]}
-            </T>
-            <T x={590} y={86} fs={12.5} tone="acc">
-              {status.split('：')[1] ?? ''}
-            </T>
-            {/* グラフ */}
-            <line x1={gx0} y1={268} x2={gx1} y2={268} stroke="var(--fig-muted)" />
-            <line x1={gx0} y1={330} x2={gx1} y2={330} stroke="var(--fig-muted)" />
-            <T x={gx0 - 10} y={258} anchor="end" fs={12}>
-              Aの電流
-            </T>
-            <T x={gx0 - 10} y={330} anchor="end" fs={12}>
-              Bの電流
-            </T>
-            <path d={curve(ringA, 0, 8, gx0, gx1, 0, 8, 268, 24)} fill="none" stroke="var(--fig-line)" strokeWidth={2} />
-            <path d={curve(ringB, 0, 8, gx0, gx1, 0, 8, 330, 26)} fill="none" stroke="var(--fig-line)" strokeWidth={2} />
-            <T x={gt(RING_ON)} y={228} anchor="middle" fs={11.5} tone="muted">
-              入れる
-            </T>
-            <T x={gt(RING_OFF)} y={228} anchor="middle" fs={11.5} tone="muted">
-              切る
-            </T>
-            <line x1={gt(t)} y1={238} x2={gt(t)} y2={362} stroke="var(--fig-accent)" strokeWidth={1.5} />
-          </Svg>
-        )
-      }}
-    </Anim>
+      <Svg id="8-7" w={350} h={140} fit label="鉄の輪の左に電池につなぐ導線、右に針のついた計器につなぐ導線を巻く。">
+        <circle cx={175} cy={70} r={41} fill="none" stroke="var(--fig-line)" strokeWidth={14} />
+        <circle cx={175} cy={70} r={41} fill="none" stroke="var(--fig-box)" strokeWidth={11} />
+        <path d="M 40,54 V 47 H 125 Q 160,52 124,55 Q 160,60 124,63 Q 160,68 124,71 Q 160,76 124,79 Q 160,84 124,87 H 40 V 81" fill="none" stroke="var(--fig-line)" strokeWidth={2} />
+        <path d="M 310,46 H 224 Q 191,52 226,55 Q 191,60 226,63 Q 191,68 226,71 Q 191,76 226,79 Q 191,84 226,87 H 310" fill="none" stroke="var(--fig-line)" strokeWidth={2} />
+        <Battery x={21} y={54} w={38} h={27} plus="top" />
+        <Galv x={310} y={66} r={20} deg={0} label="" />
+        <T x={40} y={121} fs={16} anchor="middle">電池</T>
+        <T x={175} y={70} fs={15} anchor="middle">鉄の輪</T>
+        <T x={310} y={121} fs={16} anchor="middle">検流計</T>
+      </Svg>
+      <Compare
+        panels={RING_STATES.map(({ label, angle, note }) => ({
+          label,
+          children: (
+            <Svg id={`8-7-needle-${angle}`} w={90} h={68} fit label={note}>
+              <Galv x={45} y={34} r={26} deg={angle} label="" />
+            </Svg>
+          ),
+          note,
+        }))}
+      />
+    </Figure>
   )
 }
 

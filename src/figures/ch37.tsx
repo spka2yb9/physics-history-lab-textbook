@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import { Figure } from '../components/content'
 import { Arrow, Svg, T } from '../components/diagram'
 import { Anim } from '../components/anim'
-import { Choice } from '../components/controls'
 import { FIELDS, FieldIcon, fieldById, type FieldId } from '../content/fields'
 import { Ball, Vel, clamp01, ease, rng, wave } from './common'
 
@@ -121,109 +119,26 @@ export function FigCluster() {
   )
 }
 
-/* ---------- 図37-2 銀河の回転の速さ（動・切り替え） ---------- */
-
-const RINGS = [34, 62, 90, 118]
-const R_OUT = 118
-/** 見える物質だけで予想した速さ（中心からの距離は外側の星を1とした値） */
-function vPred(x: number) {
-  const s = 0.12
-  const m = 1 - (1 + x / s) * Math.exp(-x / s)
-  return Math.sqrt(m / Math.max(x, 1e-3))
-}
-/** 観測に合う速さ（見えない質量の分を足す） */
-function vObs(x: number) {
-  const c = 0.25
-  const halo = 1.35 * 1.35 * (1 - (c / Math.max(x, 1e-3)) * Math.atan(x / c))
-  return Math.sqrt(vPred(x) ** 2 + halo)
-}
+/* ---------- 図37-2 銀河の外側で見える予想との差 ---------- */
 
 export function FigRotation() {
-  const [mode, setMode] = useState<'obs' | 'pred'>('obs')
-  const v = mode === 'obs' ? vObs : vPred
-  const cx = 165
-  const cy = 150
-  // グラフ
-  const gx = (x: number) => 380 + (x / 1.15) * 290
-  const gy = (u: number) => 250 - (u / 1.8) * 190
-  const curve = (f: (x: number) => number) => poly(Array.from({ length: 70 }, (_, i) => 0.02 + (i / 69) * 1.13).map((x) => [gx(x), gy(f(x))] as Pt))
   return (
-    <Anim
-      n="37-2"
-      title="銀河の外側の星は、見える物質から予想したより速く回っている"
-      still={3}
-      period={40}
-      controls={
-        <Choice
-          label="左の図の星の速さ"
-          options={[
-            { value: 'obs', label: '実際の観測' },
-            { value: 'pred', label: '見える物質だけで予想' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-      }
-      caption="模式図です。左は渦巻銀河を真上から見た図で、黒の矢印は星やガスの雲の速さを表します。「見える物質だけで予想」を選ぶと、外側の星ほどゆっくり回ります。右のグラフの点線が予想、実線が観測で、外側でも速さがほとんど落ちません。"
-    >
-      {(t) => (
-        <Svg id="37-2" w={720} h={300} label="渦巻銀河の星が回る速さ。見える物質だけで予想すると外側ほど遅くなるが、実際の観測では外側でも速さがほとんど変わらない。">
-          {/* 銀河の明るい部分 */}
-          <circle cx={cx} cy={cy} r={128} fill="var(--fig-box3)" opacity={0.35} />
-          <circle cx={cx} cy={cy} r={75} fill="var(--fig-box3)" opacity={0.6} />
-          <circle cx={cx} cy={cy} r={38} fill="var(--fig-box2)" opacity={0.9} />
-          {RINGS.map((r, i) => {
-            const x = r / R_OUT
-            const w = (0.11 * v(x)) / x
-            const len = 22 * v(x)
-            return (
-              <g key={r}>
-                <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--fig-muted)" strokeDasharray="2 4" />
-                {[0, Math.PI].map((ph) => {
-                  const a = -Math.PI / 2 + i * 1.3 + ph + w * t
-                  const sx = cx + r * Math.cos(a)
-                  const sy = cy + r * Math.sin(a)
-                  return (
-                    <g key={ph}>
-                      <Vel x1={sx} y1={sy} x2={sx - Math.sin(a) * len} y2={sy + Math.cos(a) * len} />
-                      <Ball x={sx} y={sy} r={5} />
-                    </g>
-                  )
-                })}
-              </g>
-            )
-          })}
-          <T x={cx} y={290} anchor="middle" fs={12} tone="muted">
-            渦巻銀河を真上から見た図
-          </T>
-          {/* グラフ */}
-          <rect x={gx(0)} y={gy(1.8)} width={gx(0.4) - gx(0)} height={gy(0) - gy(1.8)} fill="var(--fig-box2)" opacity={0.45} />
-          <T x={gx(0.2)} y={gy(0) - 12} anchor="middle" fs={11.5} tone="muted">
-            明るく光る範囲
-          </T>
-          <Arrow x1={gx(0)} y1={gy(0)} x2={gx(1.15) + 16} y2={gy(0)} />
-          <Arrow x1={gx(0)} y1={gy(0)} x2={gx(0)} y2={gy(1.8) - 12} />
-          <T x={gx(1.15) + 4} y={gy(0) + 18} anchor="end" fs={12}>
-            中心からの距離
-          </T>
-          <T x={gx(0) + 8} y={gy(1.8) - 14} fs={12}>
-            回る速さ
-          </T>
-          <path d={curve(vObs)} fill="none" stroke="var(--fig-accent)" strokeWidth={mode === 'obs' ? 3 : 1.8} />
-          <path d={curve(vPred)} fill="none" stroke="var(--fig-line)" strokeWidth={mode === 'pred' ? 2.6 : 1.5} strokeDasharray="6 4" />
-          <T x={gx(1.15)} y={gy(1.8) + 4} anchor="end" fs={12} tone="acc">
-            実際の観測（ほぼ一定）
-          </T>
-          <T x={gx(1.15)} y={gy(vPred(1.15)) + 20} anchor="end" fs={12}>
-            見える物質だけで予想
-          </T>
-          {RINGS.map((r) => {
-            const x = r / R_OUT
-            return <circle key={r} cx={gx(x)} cy={gy(v(x))} r={4.5} fill={mode === 'obs' ? 'var(--fig-accent)' : 'var(--fig-line)'} />
-          })}
-        </Svg>
-      )}
-    </Anim>
+    <Figure n="37-2" title="銀河の外側でも速く回っていた" caption="銀河の回転の傾向を示す模式図です。二つの線を右端の同じ位置で比べると、観測のほうが速いことが分かります。">
+      <Svg id="37-2" fit w={400} h={205} label="横は銀河の中心からの距離、縦は回る速さ。外側では見える物質だけの予想が下がるのに、観測はほぼ横ばい。">
+        <Arrow x1={44} y1={168} x2={371} y2={168} />
+        <Arrow x1={44} y1={168} x2={44} y2={45} />
+        <T x={40} y={28} fs={14}>回る速さ</T>
+        <T x={48} y={190} fs={14}>中心</T>
+        <T x={358} y={190} anchor="end" fs={14}>銀河の外側</T>
+        <path d="M48 158 Q104 62 156 68 Q240 77 349 73" fill="none" stroke="var(--fig-accent)" strokeWidth={3} />
+        <path d="M48 158 Q115 65 159 76 Q245 126 349 141" fill="none" stroke="var(--fig-line)" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={349} x2={349} y1={73} y2={141} stroke="var(--fig-muted)" strokeWidth={1.4} />
+        <circle cx={349} cy={73} r={4} fill="var(--fig-accent)" />
+        <circle cx={349} cy={141} r={4} fill="var(--fig-line)" />
+        <T x={337} y={58} anchor="end" fs={14} tone="acc">観測</T>
+        <T x={337} y={153} anchor="end" fs={14}>見える物質からの予想</T>
+      </Svg>
+    </Figure>
   )
 }
 
@@ -531,7 +446,7 @@ export function FigHubble() {
     <Figure
       n="37-7"
       title="ハッブル定数は、測り方によって値が食い違っている"
-      caption="点が測定の値、横の線が誤差の範囲（3回に2回ほどはこの範囲に入るという幅）です。縦の帯は Planck と SH0ES の誤差の範囲を上下に伸ばしたものです。CCHP の値は別々の誤差をまとめた幅で描いています。"
+      caption="横軸で比べるのは各研究が求めた膨張率です。各行で使ったデータや推定方法は異なります。点は推定値、横の線は各推定の不確かさの幅です。縦の帯で Planck と SH0ES の幅を見比べられます。CCHP の線は、別々に報告された不確かさをまとめたものです。"
     >
       <Svg id="37-7" w={680} h={250} label="ハッブル定数の測定値。宇宙背景放射からの計算は約67.4、赤色巨星を使った測定は約70.4、セファイド変光星を使った測定は約73.0で、最初と最後は誤差の範囲が重ならない。">
         <rect x={gx(66.9)} y={34} width={gx(67.9) - gx(66.9)} height={156} fill="var(--fig-box3)" opacity={0.8} />

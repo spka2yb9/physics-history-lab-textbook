@@ -94,71 +94,26 @@ export function FigRoad() {
 
 /* ---------- 図14-2 1個の衝突と、たくさんの衝突 ---------- */
 
-/** 壁を押す力の時間変化（模式図）。n 回の衝突を細い縦線で、短い時間ごとの平均を太い線で描く */
-function HitGraph({ x, y, w, h, n, seed, title }: { x: number; y: number; w: number; h: number; n: number; seed: number; title: string }) {
-  const r = rng(seed)
-  const hits = Array.from({ length: n }, () => ({ t: r(), s: 0.55 + 0.45 * r() }))
-  const sig = 0.035
-  const avg = (u: number) => hits.reduce((a, q) => a + q.s * Math.exp(-((u - q.t) ** 2) / (2 * sig * sig)), 0)
-  const norm = (n * 0.775 * sig * Math.sqrt(2 * Math.PI)) / 0.3 // 長い時間の平均が高さの3割になるようにそろえる
-  let d = ''
-  for (let i = 0; i <= 60; i++) {
-    const u = 0.04 + (i / 60) * 0.92
-    d += `${i ? 'L' : 'M'}${(x + u * w).toFixed(1)},${(y + h - Math.min(0.92, avg(u) / norm) * h).toFixed(1)}`
-  }
-  return (
-    <g>
-      <T x={x} y={y - 12} fs={12.5}>
-        {title}
-      </T>
-      <line x1={x} y1={y + h} x2={x + w} y2={y + h} stroke="var(--fig-line)" />
-      {hits.map((q, i) => (
-        <line key={i} x1={x + q.t * w} y1={y + h} x2={x + q.t * w} y2={y + h - q.s * h * 0.9} stroke="var(--fig-muted)" strokeWidth={1} />
-      ))}
-      <path d={d} fill="none" stroke="var(--fig-accent)" strokeWidth={2.5} />
-    </g>
-  )
-}
-
 export function FigWallHit() {
   return (
     <Figure
       n="14-2"
-      title="分子が壁に当たると壁を押す。たくさん当たると、押す力はほぼ一定になる"
-      caption="模式図です。右の2つのグラフの灰色の縦線は1回1回の衝突で壁を押す力、青の線は短い時間ごとに平均した力です。分子が多いほど、平均した力はほとんど変わらなくなります。これが気体の圧力です。"
+      title="分子が跳ね返るとき、壁も押される"
+      caption="点線は分子の道筋です。1回で壁を押す力は小さくても、気体にはたくさんの分子があり、何度も壁に当たります。"
     >
-      <Svg id="14-2" w={720} h={260} label="左：分子が壁に向かって進み、当たって跳ね返る。そのとき壁は外向きに押される。右：分子が少ないと壁を押す力の平均は大きく揺れるが、分子がとても多いと平均した力はほぼ一定になる。">
-        <T x={20} y={22} fs={12.5} bold>
-          1個の分子が壁に当たる
-        </T>
-        <rect x={286} y={50} width={14} height={190} fill="var(--fig-box)" stroke="var(--fig-line)" />
-        <T x={293} y={250} anchor="middle" fs={12} tone="muted">
-          壁
-        </T>
-        <Trail points={[[60, 210], [272, 140], [70, 70]]} />
-        <Ball x={110} y={193} r={11} />
-        <Vel x1={124} y1={188} x2={176} y2={171} />
-        <T x={60} y={232} fs={12}>
-          当たる前
-        </T>
-        <Ball x={272} y={140} r={11} />
-        <Ball x={120} y={87} r={11} />
-        <Vel x1={106} y1={82} x2={56} y2={65} />
-        <T x={130} y={58} fs={12}>
-          跳ね返った後
-        </T>
-        <Force x1={302} y1={140} x2={344} y2={140} />
-        <T x={312} y={115} fs={12} tone="acc">
-          分子が壁を
-        </T>
-        <T x={312} y={165} fs={12} tone="acc">
-          押す力
-        </T>
-        <HitGraph x={400} y={52} w={300} h={66} n={10} seed={3} title="分子が少ないとき" />
-        <HitGraph x={400} y={170} w={300} h={66} n={260} seed={5} title="分子がとても多いとき" />
-        <T x={700} y={252} anchor="end" fs={12} tone="muted">
-          時間 →
-        </T>
+      <Svg id="14-2" w={330} h={184} fit label="分子が右の壁に当たり、左へ跳ね返る。分子が当たると、壁は右へ押される。">
+        <rect x={198} y={25} width={14} height={132} fill="var(--fig-box)" stroke="var(--fig-line)" />
+        <T x={205} y={175} anchor="middle" fs={14} bold>壁</T>
+        <Trail points={[[20, 144], [189, 86], [29, 40]]} />
+        <Ball x={63} y={129} r={8} />
+        <Vel x1={74} y1={125} x2={110} y2={113} />
+        <T x={17} y={168} fs={14}>壁に向かう分子</T>
+        <Ball x={189} y={86} r={7} />
+        <Ball x={68} y={51} r={8} />
+        <Vel x1={58} y1={48} x2={28} y2={40} />
+        <T x={18} y={22} fs={14}>跳ね返った分子</T>
+        <Force x1={215} y1={86} x2={312} y2={86} />
+        <T x={227} y={66} fs={14} tone="acc">壁を押す力</T>
       </Svg>
     </Figure>
   )

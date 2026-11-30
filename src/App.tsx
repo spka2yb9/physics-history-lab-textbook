@@ -30,7 +30,7 @@ function navPageOf(page: Page): Page {
 export default function App() {
   const route = useRoute()
   // スマホの目次は、開いたときの表示位置にいる間だけ開いておく（移動すると閉じる）
-  const routeKey = `${route.page}|${route.chapter}|${route.section}|${route.id}`
+  const routeKey = `${route.page}|${route.chapter}|${route.section}|${route.id}|${route.query ?? ''}`
   const [navOpenAt, setNavOpenAt] = useState<string | null>(null)
   const navOpen = navOpenAt === routeKey
   const [searchOpen, setSearchOpen] = useState(false)
@@ -254,7 +254,7 @@ function PageBody({ route, chapter, restoreY }: { route: ReturnType<typeof useRo
       return <PersonPage id={route.id!} />
     case 'chapter':
       return chapter ? (
-        <ChapterView chapter={chapter} section={route.section} restoreY={restoreY} />
+        <ChapterView chapter={chapter} section={route.section} query={route.query} restoreY={restoreY} />
       ) : (
         <article className="chapter">
           <h1>{CHAPTER_KEYS.includes(route.chapter!) ? 'この章は準備中です' : '章が見つかりません'}</h1>

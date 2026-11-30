@@ -3,7 +3,7 @@ import { labelFor } from './book'
 import meta from './chapter-meta.json'
 
 /** 目次・前後の章に使う章の情報。節の本文は含まない。 */
-export type ChapterMeta = Omit<Chapter, 'sections'> & { sections: Pick<Section, 'id' | 'title'>[] }
+export type ChapterMeta = Omit<Chapter, 'sections' | 'sources'> & { sections: Pick<Section, 'id' | 'title'>[] }
 
 // chapter-meta.json は npm run build:index が章ファイルから生成する。
 export const chapters = meta as ChapterMeta[]
